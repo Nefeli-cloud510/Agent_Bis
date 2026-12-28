@@ -1,0 +1,9 @@
+﻿group,remind,scope,goods,n,mode,version,q01_mean,q01_sd,q02_mean,q02_sd,q03_mean,q03_sd,q04_mean,q04_sd,q05_mean,q05_sd,q06_mean,q06_sd,q07_mean,q07_sd,q08_mean,q08_sd,q09_mean,q09_sd,q10_mean,q10_sd,q11_mean,q11_sd,q12_1_n,q12_0_n,q12_9_n,q13_1_n,q13_2_n,q13_9_n,q14_mean,q14_sd,q15_mean,q15_sd,q16_mean,q16_sd,q17_mean,q17_sd,q18_mean,q18_sd,q19_mean,q19_sd,q20_mean,q20_sd,q21_1_n,q21_2_n,q21_3_n,q21_4_n,q21_5_n
+G1,1,recent,laptop,1,test,flow-v4,,,,,,,,,,,,,,,,,,,,,,,0,1,0,0,0,1,,,,,,,,,,,,,,,0,0,0,0,1
+G2,1,recent,bag,1,test,flow-v4,,,,,,,,,,,,,,,,,,,,,,,0,1,0,0,0,1,,,,,,,,,,,,,,,0,0,0,0,1
+G3,1,all,laptop,1,test,flow-v4,,,,,,,,,,,,,,,,,,,,,,,0,1,0,0,0,1,,,,,,,,,,,,,,,0,0,0,0,1
+G4,1,all,bag,1,test,flow-v4,,,,,,,,,,,,,,,,,,,,,,,0,1,0,0,0,1,,,,,,,,,,,,,,,0,0,0,0,1
+G5,0,recent,laptop,1,test,flow-v4,,,,,,,,,,,,,,,,,,,,,,,0,1,0,0,0,1,,,,,,,,,,,,,,,0,0,0,0,1
+G6,0,recent,bag,1,test,flow-v4,,,,,,,,,,,,,,,,,,,,,,,0,1,0,0,0,1,,,,,,,,,,,,,,,0,0,0,0,1
+G7,0,all,laptop,1,test,flow-v4,,,,,,,,,,,,,,,,,,,,,,,0,1,0,0,0,1,,,,,,,,,,,,,,,0,0,0,0,1
+G8,0,all,bag,1,test,flow-v4,,,,,,,,,,,,,,,,,,,,,,,0,1,0,0,0,1,,,,,,,,,,,,,,,0,0,0,0,1

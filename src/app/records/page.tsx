@@ -18,9 +18,11 @@ export default async function RecordsPage() {
       steps={stepsForSession()}
       activeStep="history"
       activePage="history"
+      mode={session.mode}
     >
       <section className="agent-panel">
         <h1 className="agent-title">{HISTORY_CONTENT.title}</h1>
+        <p className="agent-text">{HISTORY_CONTENT.description}</p>
         {HISTORY_CONTENT.sections.map((section) => (
           <div key={section.heading}>
             <h2 className="agent-subtitle">{section.heading}</h2>
@@ -31,7 +33,6 @@ export default async function RecordsPage() {
             ))}
           </div>
         ))}
-        <p className="history-note">{HISTORY_CONTENT.note}</p>
         <div className="consent-actions">
           <AdvanceButton
             api="/api/advance"

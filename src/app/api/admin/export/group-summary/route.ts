@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { MATERIAL_VERSION } from "@/config/content";
 import { requireAdminForApi } from "@/lib/admin-guard";
 import {
   getGroupSummaryRows,
@@ -15,6 +16,9 @@ export async function GET(request: Request) {
   }
   const url = new URL(request.url);
   const filters = toAdminFilters(Object.fromEntries(url.searchParams));
+  if (!url.searchParams.get("version")) {
+    filters.material_version = MATERIAL_VERSION;
+  }
   const rows = await getGroupSummaryRows(filters);
   return new NextResponse(toCsv(rows), {
     headers: {

@@ -6,27 +6,30 @@ import {
   requireStep,
   stepsForSession,
 } from "@/lib/study-guard";
+import { getGroupAssignment } from "@/lib/group";
 
 export const instant = false;
 
 export default async function TaskPage() {
   const session = await requireParticipantSession();
   requireStep(session, "task");
-  const content = TASK_CONTENT[session.goods as 1 | 2];
+  const assignment = getGroupAssignment(session.assignment_group_id);
+  const text = TASK_CONTENT[assignment.goods];
 
   return (
     <StudyShell
       steps={stepsForSession()}
       activeStep="task"
       activePage="task"
+      mode={session.mode}
     >
       <section className="agent-panel">
-        <h1 className="agent-title">{content.title}</h1>
-        <p className="agent-text">{content.text}</p>
+        <h1 className="agent-title">{TASK_CONTENT.title}</h1>
+        <p className="agent-text">{text}</p>
         <div className="consent-actions">
           <AdvanceButton
             api="/api/advance"
-            label={content.button}
+            label={TASK_CONTENT.button}
             fromStep="task"
           />
         </div>

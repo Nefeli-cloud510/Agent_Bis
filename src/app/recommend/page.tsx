@@ -5,22 +5,26 @@ import {
   requireStep,
   stepsForSession,
 } from "@/lib/study-guard";
+import { getGroupAssignment } from "@/lib/group";
 
 export const instant = false;
 
 export default async function RecommendPage() {
   const session = await requireParticipantSession();
   requireStep(session, "recommendation");
-  const goods = session.goods as 1 | 2;
-  const remind = session.remind as 0 | 1;
+  const assignment = getGroupAssignment(session.assignment_group_id);
 
   return (
     <StudyShell
       steps={stepsForSession()}
       activeStep="recommendation"
       activePage="recommendation"
+      mode={session.mode}
     >
-      <RecommendationChat goods={goods} remind={remind} />
+      <RecommendationChat
+        goods={assignment.goods}
+        remind={assignment.remind}
+      />
     </StudyShell>
   );
 }

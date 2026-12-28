@@ -1,6 +1,8 @@
-import { chromium, request } from "@playwright/test";
+import { chromium, expect, request } from "@playwright/test";
 
-const baseURL = "http://127.0.0.1:3000";
+const baseURL = process.env.VERIFY_BASE_URL ?? "http://127.0.0.1:3000";
+const adminUsername = process.env.ADMIN_USERNAME ?? "admin";
+const adminPassword = process.env.ADMIN_PASSWORD ?? "LocalDevAdmin!2026";
 const forbidden = [
   "控制变量",
   "操纵变量",
@@ -15,13 +17,15 @@ async function previewSession(page, groupId) {
   const api = await request.newContext({ baseURL });
   try {
     const login = await api.post("/api/admin/login", {
-      data: { username: "admin", password: "LocalDevAdmin!2026" },
+      data: { username: adminUsername, password: adminPassword },
     });
     if (!login.ok()) throw new Error("管理员登录失败");
     const preview = await api.post("/api/admin/preview", {
       data: { group: groupId },
     });
-    if (!preview.ok()) throw new Error(`固定组预览失败: ${await preview.text()}`);
+    if (!preview.ok()) {
+      throw new Error(`固定组预览失败: ${await preview.text()}`);
+    }
     const cookie = (await api.cookies()).find(
       (item) => item.name === "ds_session"
     );
@@ -41,105 +45,107 @@ async function assertNoResearchTerms(page, label) {
   }
 }
 
-const browser = await chromium.launch({ channel: "chrome" });
+async function leavePreview(page) {
+  await page.evaluate(() =>
+    fetch("/api/exit", { method: "POST" }).catch(() => undefined)
+  );
+}
 
-const desktop = await browser.newContext({
-  viewport: { width: 1280, height: 900 },
-  locale: "zh-CN",
+async function reachRecommendation(page, groupId) {
+  await previewSession(page, groupId);
+  await page.goto(`${baseURL}/records`);
+  await assertNoResearchTerms(page, "历史记录");
+  await page.getByRole("button", { name: "下一步", exact: true }).click();
+  await expect(page).toHaveURL(/\/permission$/);
+  await assertNoResearchTerms(page, "权限告知");
+  await page.getByRole("button", { name: "下一步", exact: true }).click();
+  await expect(page).toHaveURL(/\/task$/);
+  await assertNoResearchTerms(page, "购买任务");
+  await page.getByRole("button", { name: "进入购物助手", exact: true }).click();
+  await expect(page).toHaveURL(/\/recommend$/);
+  await page.getByRole("button", { name: "发送需求", exact: true }).click();
+  await expect(page.locator(".assistant-reply-text")).toBeVisible();
+  await expect(page.locator(".product-card")).toHaveCount(3);
+  await assertNoResearchTerms(page, "推荐对话");
+}
+
+const browser = await chromium.launch({
+  channel: process.env.PLAYWRIGHT_CHANNEL || "chrome",
 });
-let page = await desktop.newPage();
-await page.goto(`${baseURL}/start`);
-await assertNoResearchTerms(page, "知情同意");
-await previewSession(page, 1);
-await page.goto(`${baseURL}/records`);
-await assertNoResearchTerms(page, "历史记录");
-await page.getByRole("button", { name: "下一步", exact: true }).click();
-await page.waitForURL(/\/permission$/);
-await assertNoResearchTerms(page, "权限告知");
-await page.getByRole("button", { name: "下一步", exact: true }).click();
-await page.waitForURL(/\/task$/);
-await assertNoResearchTerms(page, "购买任务");
-await page.getByRole("button", { name: "查看推荐" }).click();
-await page.waitForURL(/\/recommend$/);
-await page.getByRole("button", { name: "发送", exact: true }).click();
-await page.getByText(/好的，我整理了三款/).waitFor();
-await assertNoResearchTerms(page, "推荐对话");
-const desktopCards = await page.locator(".product-card").evaluateAll((nodes) =>
-  nodes.map((node) => {
-    const rect = node.getBoundingClientRect();
-    return { left: Math.round(rect.left), top: Math.round(rect.top) };
-  })
-);
-console.log(
-  "desktop grid columns:",
-  await page.locator(".chat-product-grid").evaluate(
-    (node) => getComputedStyle(node).gridTemplateColumns
-  )
-);
-console.log(
-  "desktop grid display:",
-  await page.locator(".chat-product-grid").evaluate(
-    (node) => getComputedStyle(node).display
-  )
-);
-console.log(
-  "chat panel border:",
-  await page.locator(".chat-panel").evaluate(
-    (node) => getComputedStyle(node).borderTopWidth
-  )
-);
-if (new Set(desktopCards.map((card) => card.left)).size !== 3) {
-  console.log("desktop card rects:", JSON.stringify(desktopCards));
-  throw new Error("桌面端三张商品卡未并排");
-}
-if (desktopCards[0].top !== desktopCards[1].top || desktopCards[0].top !== desktopCards[2].top) {
-  throw new Error("桌面端三张商品卡不在同一行");
-}
-await page.getByRole("button", { name: "前往问卷填写" }).click();
-await page.waitForURL(/\/questionnaire$/);
-await assertNoResearchTerms(page, "问卷");
-await desktop.close();
 
-const mobile = await browser.newContext({
-  viewport: { width: 375, height: 812 },
-  locale: "zh-CN",
-});
-page = await mobile.newPage();
-await previewSession(page, 4);
-await page.goto(`${baseURL}/records`);
-await page.getByRole("button", { name: "下一步", exact: true }).click();
-await page.waitForURL(/\/permission$/);
-await page.getByRole("button", { name: "下一步", exact: true }).click();
-await page.waitForURL(/\/task$/);
-await page.getByRole("button", { name: "查看推荐" }).click();
-await page.waitForURL(/\/recommend$/);
-await page.getByRole("button", { name: "发送", exact: true }).click();
-await page.getByText(/好的，我整理了三款/).waitFor();
-const mobileCards = await page.locator(".product-card").evaluateAll((nodes) =>
-  nodes.map((node) => {
-    const rect = node.getBoundingClientRect();
-    return { left: Math.round(rect.left), top: Math.round(rect.top) };
-  })
-);
-if (new Set(mobileCards.map((card) => card.left)).size !== 1) {
-  throw new Error("手机端商品卡未单列");
-}
-const overflow = await page.evaluate(
-  () => document.documentElement.scrollWidth - window.innerWidth
-);
-if (overflow > 1) {
-  throw new Error(`手机端推荐页横向溢出 ${overflow}px`);
-}
-await page.getByRole("button", { name: "前往问卷填写" }).click();
-await page.waitForURL(/\/questionnaire$/);
-const questionnaireText = await page.locator("body").innerText();
-if (!questionnaireText.includes("使用体验") ||
-    !questionnaireText.includes("体验回顾") ||
-    !questionnaireText.includes("日常使用")) {
-  throw new Error("问卷分节标题不完整");
-}
-await assertNoResearchTerms(page, "手机问卷");
-await mobile.close();
+try {
+  const desktop = await browser.newContext({
+    viewport: { width: 1280, height: 900 },
+    locale: "zh-CN",
+  });
+  let page = await desktop.newPage();
+  await page.goto(`${baseURL}/test?group=1`);
+  await assertNoResearchTerms(page, "知情同意");
+  await reachRecommendation(page, 1);
 
-await browser.close();
+  const desktopCards = await page.locator(".product-card").evaluateAll((nodes) =>
+    nodes.map((node) => {
+      const rect = node.getBoundingClientRect();
+      return { left: Math.round(rect.left), top: Math.round(rect.top) };
+    })
+  );
+  if (new Set(desktopCards.map((card) => card.left)).size !== 3) {
+    throw new Error("桌面端三张商品卡未并排");
+  }
+  if (
+    desktopCards[0].top !== desktopCards[1].top ||
+    desktopCards[0].top !== desktopCards[2].top
+  ) {
+    throw new Error("桌面端三张商品卡不在同一行");
+  }
+  await page.locator("label.selectable-product").filter({ hasText: "款式 C" }).click();
+  await page.getByRole("button", { name: "已选 C 款，进入问卷", exact: true }).click();
+  await expect(page).toHaveURL(/\/questionnaire$/);
+  await expect(page.locator("[data-question]")).toHaveCount(21);
+  await expect(page.getByText("已答 0 / 21", { exact: true })).toBeVisible();
+  await assertNoResearchTerms(page, "问卷");
+  await leavePreview(page);
+  await desktop.close();
+
+  const mobile = await browser.newContext({
+    viewport: { width: 375, height: 812 },
+    locale: "zh-CN",
+  });
+  page = await mobile.newPage();
+  await reachRecommendation(page, 4);
+  const mobileCards = await page.locator(".product-card").evaluateAll((nodes) =>
+    nodes.map((node) => {
+      const rect = node.getBoundingClientRect();
+      return { left: Math.round(rect.left), right: Math.round(rect.right) };
+    })
+  );
+  if (new Set(mobileCards.map((card) => card.left)).size !== 1) {
+    throw new Error("手机端商品卡未单列");
+  }
+  if (mobileCards.some((card) => card.left < 0 || card.right > 375)) {
+    throw new Error("手机端商品卡超出视口");
+  }
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - window.innerWidth
+  );
+  if (overflow > 1) {
+    throw new Error(`手机端推荐页横向溢出 ${overflow}px`);
+  }
+  await page.locator("label.selectable-product").filter({ hasText: "款式 C" }).click();
+  await page.getByRole("button", { name: "已选 C 款，进入问卷", exact: true }).click();
+  await expect(page).toHaveURL(/\/questionnaire$/);
+  await expect(page.locator("[data-question]")).toHaveCount(21);
+  await assertNoResearchTerms(page, "手机问卷");
+  const mobileOverflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - window.innerWidth
+  );
+  if (mobileOverflow > 1) {
+    throw new Error(`手机端问卷横向溢出 ${mobileOverflow}px`);
+  }
+  await leavePreview(page);
+  await mobile.close();
+} finally {
+  await browser.close();
+}
+
 console.log("ui verification passed");

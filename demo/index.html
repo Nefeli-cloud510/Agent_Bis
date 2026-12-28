@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
-  <title>购物体验研究（静态界面演示）</title>
+  <title>购物体验研究</title>
   <style>
     :root {
       --bg: #f4f7f5;
@@ -34,15 +34,16 @@
     body {
       margin: 0;
       min-height: 100vh;
+      display: flex;
+      flex-direction: column;
       background: var(--bg);
       color: var(--ink);
       letter-spacing: 0;
+      overflow-x: hidden;
     }
 
-    button {
-      font: inherit;
-      letter-spacing: 0;
-    }
+    button { font: inherit; letter-spacing: 0; }
+    a { color: inherit; }
 
     .study-header {
       position: sticky;
@@ -65,7 +66,6 @@
       gap: 10px;
       min-width: 0;
       color: var(--ink);
-      text-decoration: none;
       font-weight: 700;
       font-size: 16px;
     }
@@ -82,8 +82,11 @@
       flex: 0 0 auto;
     }
 
-    .brand-mark svg { display: block; }
+    .brand-mark svg, .chat-avatar svg, .done-icon { display: block; }
     .brand-caption { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+    .brand-caption .brand-mark { display: inline-grid; }
+    .brand-caption-inner { display: inline-flex; align-items: center; gap: 10px; min-width: 0; }
+    .header-sub { display: none; align-items: center; gap: 5px; color: var(--ink-soft); font-size: 12px; font-weight: 400; }
 
     .demo-top {
       display: flex;
@@ -101,7 +104,6 @@
     .demo-top-cta {
       display: inline-flex;
       align-items: center;
-      gap: 5px;
       padding: 6px 10px;
       border: 1px solid #dfc187;
       border-radius: 8px;
@@ -111,55 +113,49 @@
       font-weight: 600;
       text-decoration: none;
       white-space: nowrap;
-      cursor: pointer;
     }
 
-    .header-actions {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex: 0 0 auto;
-    }
+    .header-actions { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
 
-    .btn {
+    .btn-ghost, .btn-danger, .btn-primary {
       display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 8px;
-      min-height: 42px;
+      min-height: 44px;
       padding: 8px 14px;
-      border: 1px solid var(--line);
       border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease, transform 0.15s ease;
+    }
+
+    .btn-ghost {
+      border: 1px solid var(--line);
       background: transparent;
       color: var(--ink-soft);
-      font-size: 14px;
-      font-weight: 550;
-      cursor: pointer;
-      transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
     }
 
-    .btn:hover {
-      border-color: #b8c7bf;
-      color: var(--ink);
-      background: #fff;
+    .btn-ghost:hover { border-color: #b8c7bf; color: var(--ink); background: #fff; }
+
+    .btn-danger {
+      border: 1px solid #ddb4a9;
+      background: #fdf1ee;
+      color: var(--danger);
     }
+
+    .btn-danger:hover { background: #fae7e2; }
 
     .btn-primary {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
       min-height: 50px;
       padding: 10px 22px;
       border: 0;
-      border-radius: 8px;
       background: var(--primary);
       color: #fff;
       font-size: 16px;
       font-weight: 650;
-      cursor: pointer;
       box-shadow: 0 10px 22px -18px rgb(14 110 99 / 0.9);
-      transition: background 0.15s ease, transform 0.15s ease;
     }
 
     .btn-primary:hover:not(:disabled) { background: var(--primary-strong); }
@@ -171,9 +167,11 @@
       max-width: 920px;
       margin: 0 auto;
       padding: 22px 16px 56px;
+      flex: 1;
     }
 
     .study-main.narrow { max-width: 720px; }
+    .study-main.entry-wrap { max-width: 980px; }
 
     .study-footer {
       padding: 20px 16px 28px;
@@ -208,22 +206,11 @@
       min-width: 46px;
       color: var(--ink-soft);
       font-size: 12px;
+      text-align: center;
     }
 
-    .progress-step .dot {
-      width: 9px;
-      height: 9px;
-      border-radius: 999px;
-      background: #c6d1cb;
-    }
-
-    .progress-step.active .dot {
-      width: 13px;
-      height: 13px;
-      box-shadow: 0 0 0 4px var(--primary-soft);
-      background: var(--primary);
-    }
-
+    .progress-step .dot { width: 9px; height: 9px; border-radius: 999px; background: #c6d1cb; }
+    .progress-step.active .dot { width: 13px; height: 13px; box-shadow: 0 0 0 4px var(--primary-soft); background: var(--primary); }
     .progress-step.done .dot { background: var(--primary); }
     .progress-step.active { color: var(--ink); font-weight: 600; }
 
@@ -246,18 +233,7 @@
       letter-spacing: 0;
     }
 
-    @media (min-width: 640px) {
-      .agent-title { font-size: 28px; }
-    }
-
-    .agent-text {
-      margin: 0;
-      color: var(--ink-soft);
-      font-size: 15.5px;
-      line-height: 1.85;
-      white-space: pre-wrap;
-    }
-
+    .agent-text { margin: 0; color: var(--ink-soft); font-size: 15.5px; line-height: 1.85; white-space: pre-wrap; }
     .agent-text + .agent-text { margin-top: 10px; }
 
     .agent-subtitle {
@@ -271,11 +247,10 @@
     }
 
     .agent-subtitle:first-child { margin-top: 0; }
-    .consent-actions { margin-top: 24px; }
-    .consent-actions .btn-primary { width: 100%; }
+    .consent-actions { display: flex; margin-top: 24px; }
+    .consent-actions .btn-primary, .consent-actions > div { width: 100%; }
 
     .message-bubble {
-      position: relative;
       margin: 8px 0;
       padding: 11px 14px;
       border: 1px solid var(--line);
@@ -284,98 +259,6 @@
       color: var(--ink);
       font-size: 15px;
       line-height: 1.75;
-    }
-
-    .history-note { margin-top: 14px; color: var(--ink-soft); font-size: 13.5px; }
-
-    .form-error {
-      margin: 12px 0 0;
-      padding: 11px 13px;
-      border: 1px solid #e8c6bd;
-      border-radius: 8px;
-      background: #fdf1ee;
-      color: var(--danger);
-      font-size: 14px;
-      line-height: 1.6;
-    }
-
-    .question-fieldset {
-      margin: 0;
-      padding: 16px 0;
-      border: 0;
-      border-top: 1px solid var(--line);
-    }
-
-    .question-fieldset:first-child { border-top: 0; padding-top: 8px; }
-
-    .question-legend {
-      width: 100%;
-      margin: 0 0 12px;
-      font-size: 15.5px;
-      font-weight: 600;
-      line-height: 1.65;
-      color: var(--ink);
-    }
-
-    .question-missing { color: var(--danger); }
-
-    .scale-row {
-      display: grid;
-      grid-template-columns: repeat(5, minmax(0, 1fr));
-      gap: 7px;
-    }
-
-    .scale-option {
-      position: relative;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 2px;
-      min-height: 62px;
-      padding: 7px 3px;
-      border: 1px solid var(--line);
-      border-radius: 8px;
-      background: #fbfdfc;
-      color: var(--ink-soft);
-      font-size: 13px;
-      cursor: pointer;
-      user-select: none;
-      text-align: center;
-    }
-
-    .scale-option span:first-child {
-      font-size: 16px;
-      font-weight: 700;
-      color: var(--ink);
-      line-height: 1;
-    }
-
-    .scale-option small { font-size: 11.5px; line-height: 1.25; }
-
-    .scale-option input {
-      position: absolute;
-      inset: 0;
-      opacity: 0;
-      cursor: pointer;
-      margin: 0;
-    }
-
-    .scale-option:has(input:checked) {
-      border-color: var(--primary);
-      background: var(--primary-soft);
-      box-shadow: 0 0 0 3px rgb(14 110 99 / 0.12);
-    }
-
-    .scale-option:has(input:focus-visible) {
-      outline: 2px solid var(--primary);
-      outline-offset: 2px;
-    }
-
-    .submit-row {
-      display: flex;
-      justify-content: flex-end;
-      margin-top: 22px;
     }
 
     .chat-panel {
@@ -411,13 +294,11 @@
       flex: 0 0 auto;
     }
 
-    .chat-avatar svg { display: block; }
-
     .chat-messages {
       display: flex;
       flex-direction: column;
       gap: 12px;
-      min-height: 200px;
+      min-height: 220px;
       padding: 16px;
       background: #f7faf8;
     }
@@ -444,79 +325,104 @@
     }
 
     .chat-bubble-assistant {
+      width: min(680px, 100%);
       border: 1px solid var(--line);
       border-top-left-radius: 3px;
-      background: #ffffff;
+      background: #fff;
       color: var(--ink);
-      width: min(680px, 100%);
     }
 
-    .chat-bubble-assistant > p { margin: 0; }
-    .chat-remind { margin-top: 8px !important; color: var(--ink-soft); }
+    .assistant-reply-text { margin: 0 0 12px; }
+    .product-choice-prompt { margin: 0 0 10px; font-size: 15.5px; line-height: 1.5; }
 
-    .chat-product-grid {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 10px;
-      margin-top: 14px;
+    .product-context {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px 10px;
+      margin: 0 0 10px;
+      padding: 8px 10px;
+      border: 1px solid #e5ece8;
+      border-radius: 8px;
+      background: #f7faf8;
+      color: var(--ink-soft);
+      font-size: 13px;
     }
+
+    .product-context strong { color: var(--ink); }
+
+    .chat-product-grid { display: grid; grid-template-columns: 1fr; gap: 10px; margin-top: 10px; }
 
     .product-card {
+      position: relative;
+      display: block;
+      height: 100%;
+      padding: 14px 15px;
       border: 1px solid var(--line);
-      border-left: 3px solid var(--primary-soft);
       border-radius: 8px;
       background: #fbfdfc;
-      padding: 15px 16px;
+      cursor: pointer;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+    }
+
+    .selectable-product:hover { border-color: #a9c8bf; }
+
+    .selectable-product.selected, .selectable-product:has(input:checked) {
+      border-color: var(--primary);
+      background: #f2faf7;
+      box-shadow: 0 0 0 2px rgb(14 110 99 / 0.12);
+    }
+
+    .product-radio {
+      position: absolute;
+      inset: 0;
+      width: 100%;
       height: 100%;
-      transition: border-color 0.15s ease, box-shadow 0.15s ease;
-    }
-
-    .product-name {
-      margin: 0 0 8px;
-      font-size: 16.5px;
-      font-weight: 700;
-      line-height: 1.5;
-    }
-
-    .product-desc {
       margin: 0;
-      color: var(--ink-soft);
-      font-size: 14.5px;
-      line-height: 1.85;
+      opacity: 0;
+      cursor: pointer;
     }
 
-    @media (hover: hover) {
-      .product-card:hover {
-        border-left-color: var(--primary);
-        box-shadow: 0 10px 28px -24px rgb(14 110 99 / 0.45);
-      }
+    .selectable-product:has(input:focus-visible) { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+    .product-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 9px; }
+    .product-card-head strong { font-size: 15.5px; line-height: 1.4; }
+
+    .product-check {
+      display: grid;
+      place-items: center;
+      width: 24px;
+      height: 24px;
+      border: 1px solid #c9d6cf;
+      border-radius: 999px;
+      background: #fff;
+      color: transparent;
+      flex: 0 0 auto;
     }
 
+    .selectable-product.selected .product-check, .selectable-product:has(input:checked) .product-check {
+      border-color: var(--primary);
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .product-attrs { margin: 0; }
+
+    .product-attr-row {
+      display: grid;
+      grid-template-columns: 48px minmax(0, 1fr);
+      gap: 8px;
+      padding: 6px 0;
+      border-top: 1px solid #e9efec;
+    }
+
+    .product-attr-row dt { color: var(--ink-soft); font-size: 12.5px; }
+    .product-attr-row dd { margin: 0; color: var(--ink); font-size: 13.5px; font-weight: 650; overflow-wrap: anywhere; }
     .chat-actions { margin-top: 16px; }
     .chat-actions .btn-primary { width: 100%; }
 
-    .chat-typing {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      color: var(--ink-soft);
-      font-size: 14px;
-    }
-
-    .typing-dots {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-    }
-
-    .typing-dots i {
-      width: 6px;
-      height: 6px;
-      border-radius: 999px;
-      background: var(--primary);
-      animation: typing-pulse 1.1s ease-in-out infinite;
-    }
-
+    .chat-typing { display: flex; align-items: center; gap: 8px; color: var(--ink-soft); font-size: 14px; }
+    .typing-dots { display: inline-flex; align-items: center; gap: 4px; }
+    .typing-dots i { width: 6px; height: 6px; border-radius: 999px; background: var(--primary); animation: typing-pulse 1.1s ease-in-out infinite; }
     .typing-dots i:nth-child(2) { animation-delay: 0.15s; }
     .typing-dots i:nth-child(3) { animation-delay: 0.3s; }
 
@@ -525,21 +431,8 @@
       30% { opacity: 1; transform: translateY(-2px); }
     }
 
-    .chat-composer {
-      padding: 12px 14px 14px;
-      border-top: 1px solid var(--line);
-      background: #ffffff;
-    }
-
-    .chat-input-wrap {
-      display: flex;
-      align-items: stretch;
-      gap: 8px;
-    }
-
-    .chat-input {
-      flex: 1;
-      min-width: 0;
+    .chat-composer { padding: 12px 14px 14px; border-top: 1px solid var(--line); background: #fff; }
+    .preset-message-card {
       min-height: 46px;
       padding: 10px 13px;
       border: 1px solid var(--line);
@@ -547,49 +440,115 @@
       background: #fbfdfc;
       color: var(--ink);
       font-size: 15px;
-      line-height: 1.5;
+      line-height: 1.55;
       cursor: default;
     }
 
-    .chat-send {
-      display: inline-flex;
+    .preset-message-card p { margin: 0; }
+    .chat-send-demand { width: 100%; margin-top: 10px; }
+
+    .questionnaire-guide { margin: 0 0 12px; border: 1px solid var(--line); border-radius: 8px; background: #f8fbf9; }
+    .questionnaire-guide summary { padding: 11px 13px; color: var(--primary-strong); font-size: 14px; font-weight: 700; cursor: pointer; }
+    .questionnaire-guide p { margin: 0; padding: 0 13px 13px; font-size: 14px; line-height: 1.7; }
+
+    .questionnaire-status {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px 14px;
+      padding: 9px 12px;
+      border-radius: 8px;
+      background: var(--primary-soft);
+      color: #24564d;
+      font-size: 13px;
+      line-height: 1.5;
+      flex-wrap: wrap;
+    }
+
+    .questionnaire-list { margin-top: 4px; }
+
+    .question-fieldset { margin: 0; padding: 16px 0; border: 0; border-top: 1px solid var(--line); }
+    .question-fieldset:first-child { border-top: 0; padding-top: 10px; }
+
+    .question-legend {
+      width: 100%;
+      margin: 0 0 12px;
+      color: var(--ink);
+      font-size: 15.5px;
+      font-weight: 600;
+      line-height: 1.65;
+    }
+
+    .question-order-number { margin-right: 5px; color: var(--primary-strong); font-weight: 750; }
+
+    .scale-endpoints { display: flex; justify-content: space-between; gap: 12px; margin: 0 0 7px; color: var(--ink-soft); font-size: 12px; line-height: 1.35; }
+    .scale-endpoints span:last-child { text-align: right; }
+    .scale-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 7px; }
+
+    .scale-option {
+      position: relative;
+      display: flex;
       align-items: center;
       justify-content: center;
-      gap: 6px;
-      min-width: 84px;
-      min-height: 46px;
-      padding: 0 14px;
-      border: 0;
+      min-height: 52px;
+      padding: 6px 3px;
+      border: 1px solid var(--line);
       border-radius: 8px;
-      background: var(--primary);
-      color: #fff;
-      font-size: 15px;
-      font-weight: 650;
+      background: #fbfdfc;
+      color: var(--ink-soft);
       cursor: pointer;
-      transition: background 0.15s ease;
+      user-select: none;
     }
 
-    .chat-send:hover { background: var(--primary-strong); }
-    .chat-hint { margin: 8px 2px 0; color: var(--ink-soft); font-size: 12.5px; }
+    .scale-option span { color: var(--ink); font-size: 16px; font-weight: 700; line-height: 1; }
+    .scale-option input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+    .scale-option:has(input:checked) { border-color: var(--primary); background: var(--primary-soft); box-shadow: 0 0 0 3px rgb(14 110 99 / 0.12); }
+    .scale-option:has(input:focus-visible) { outline: 2px solid var(--primary); outline-offset: 2px; }
 
-    @media (min-width: 720px) {
-      .chat-product-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-      .chat-messages { padding: 20px; }
-    }
+    .choice-list { display: flex; flex-direction: column; gap: 8px; }
 
-    .done-panel {
+    .choice-option {
+      position: relative;
       display: flex;
-      flex-direction: column;
       align-items: center;
-      text-align: center;
+      gap: 10px;
+      min-height: 48px;
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fbfdfc;
+      color: var(--ink);
+      font-size: 15px;
+      line-height: 1.5;
+      cursor: pointer;
+      user-select: none;
     }
 
-    .done-icon {
-      margin: 4px auto 14px;
-      color: var(--primary);
-      width: 44px;
-      height: 44px;
+    .choice-option input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+    .choice-dot { width: 19px; height: 19px; border: 2px solid #b9c8c0; border-radius: 999px; background: #fff; flex: 0 0 auto; }
+    .choice-option:has(input:checked) { border-color: var(--primary); background: var(--primary-soft); box-shadow: 0 0 0 2px rgb(14 110 99 / 0.1); }
+    .choice-option:has(input:checked) .choice-dot { border: 5px solid var(--primary); }
+    .choice-option:has(input:focus-visible) { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+    .question-fieldset.has-error { margin: 6px 0; padding: 12px; border: 1px solid #e6bbb0; border-radius: 8px; background: #fff8f6; }
+    .question-missing { color: var(--danger); }
+    .question-error { margin: 8px 0 0; color: var(--danger); font-size: 13px; font-weight: 650; }
+
+    .form-error {
+      margin: 12px 0 0;
+      padding: 11px 13px;
+      border: 1px solid #e8c6bd;
+      border-radius: 8px;
+      background: #fdf1ee;
+      color: var(--danger);
+      font-size: 14px;
+      line-height: 1.6;
     }
+
+    .questionnaire-submit-row { display: flex; justify-content: flex-end; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
+    .questionnaire-submit-row .btn-primary { min-width: 170px; }
+
+    .done-panel { display: flex; flex-direction: column; align-items: center; text-align: center; }
+    .done-icon { margin: 4px auto 14px; color: var(--primary); width: 44px; height: 44px; }
 
     .demo-note {
       margin: 18px 0 0;
@@ -603,177 +562,100 @@
       text-align: left;
     }
 
-    .entry-wrap { max-width: 980px; }
-
     .entry-hero {
+      margin-bottom: 18px;
+      padding: clamp(20px, 4vw, 32px);
       border: 1px solid var(--line);
       border-top: 3px solid var(--primary);
       border-radius: 8px;
       background: var(--surface);
       box-shadow: var(--shadow);
-      padding: clamp(20px, 4vw, 32px);
-      margin-bottom: 18px;
     }
 
-    .entry-title {
-      margin: 0 0 10px;
-      font-size: clamp(22px, 4vw, 30px);
-      font-weight: 760;
-      line-height: 1.35;
-      letter-spacing: 0;
-    }
-
-    .entry-intro {
-      margin: 0;
-      color: var(--ink-soft);
-      font-size: 15px;
-      line-height: 1.85;
-    }
-
-    .entry-tags {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-top: 14px;
-    }
-
-    .entry-tag {
-      display: inline-flex;
-      align-items: center;
-      min-height: 28px;
-      padding: 3px 10px;
-      border: 1px solid #bfd8d1;
-      border-radius: 8px;
-      background: #eef8f4;
-      color: #2c5c52;
-      font-size: 12.5px;
-      font-weight: 600;
-    }
-
-    .entry-section-title {
-      margin: 0 0 10px;
-      font-size: 17px;
-      font-weight: 700;
-    }
-
-    .entry-sub {
-      margin: 0 0 14px;
-      color: var(--ink-soft);
-      font-size: 13.5px;
-      line-height: 1.7;
-    }
-
-    .group-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
-      gap: 12px;
-    }
+    .entry-title { margin: 0 0 10px; font-size: clamp(22px, 4vw, 30px); font-weight: 760; line-height: 1.35; }
+    .entry-intro { margin: 0; color: var(--ink-soft); font-size: 15px; line-height: 1.85; }
+    .entry-tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+    .entry-tag { display: inline-flex; align-items: center; min-height: 28px; padding: 3px 10px; border: 1px solid #bfd8d1; border-radius: 8px; background: #eef8f4; color: #2c5c52; font-size: 12.5px; font-weight: 600; }
+    .entry-section-title { margin: 0 0 10px; font-size: 17px; font-weight: 700; }
+    .entry-sub { margin: 0 0 14px; color: var(--ink-soft); font-size: 13.5px; line-height: 1.7; }
+    .group-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
 
     .group-card {
       display: flex;
       flex-direction: column;
       gap: 10px;
+      width: 100%;
       padding: 16px;
       border: 1px solid var(--line);
       border-radius: 8px;
       background: var(--surface);
-      text-decoration: none;
       color: var(--ink);
+      text-align: left;
+      cursor: pointer;
       box-shadow: 0 1px 2px rgb(23 38 33 / 0.04);
       transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
     }
 
-    .group-card:hover {
-      border-color: #9fc8bd;
-      box-shadow: 0 12px 30px -24px rgb(14 110 99 / 0.5);
-      transform: translateY(-1px);
-    }
-
-    .group-card-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-
+    .group-card:hover { border-color: #9fc8bd; box-shadow: 0 12px 30px -24px rgb(14 110 99 / 0.5); transform: translateY(-1px); }
+    .group-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
     .group-card-name { font-size: 17px; font-weight: 750; }
-
-    .group-badge {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      min-width: 34px;
-      min-height: 26px;
-      padding: 2px 8px;
-      border-radius: 8px;
-      background: var(--primary-soft);
-      color: var(--primary-strong);
-      font-size: 12.5px;
-      font-weight: 700;
-    }
-
-    .group-param-list {
-      display: grid;
-      gap: 6px;
-      margin: 0;
-      color: var(--ink-soft);
-      font-size: 13.5px;
-      line-height: 1.55;
-    }
-
+    .group-badge { display: inline-flex; align-items: center; justify-content: center; min-width: 34px; min-height: 26px; padding: 2px 8px; border-radius: 8px; background: var(--primary-soft); color: var(--primary-strong); font-size: 12.5px; font-weight: 700; }
+    .group-param-list { display: grid; gap: 6px; margin: 0; color: var(--ink-soft); font-size: 13.5px; line-height: 1.55; }
     .group-param-list b { color: var(--ink); font-weight: 650; }
+    .group-card-cta { margin-top: 4px; padding-top: 10px; border-top: 1px dashed var(--line); color: var(--primary); font-size: 14px; font-weight: 650; }
 
-    .group-card-cta {
-      margin-top: 4px;
-      padding-top: 10px;
-      border-top: 1px dashed var(--line);
-      color: var(--primary);
-      font-size: 14px;
-      font-weight: 650;
+    .entry-foot { display: flex; flex-direction: column; gap: 10px; margin-top: 18px; padding: 14px 16px; border: 1px dashed #c8d4cc; border-radius: 8px; background: #fbfdfc; color: var(--ink-soft); font-size: 13px; line-height: 1.65; }
+    .clear-link { align-self: flex-start; padding: 0; border: 0; background: transparent; color: var(--primary-strong); font: inherit; font-weight: 650; text-decoration: underline; cursor: pointer; }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      display: grid;
+      place-items: center;
+      padding: 18px;
+      background: rgb(18 30 26 / 0.36);
     }
 
-    .entry-foot {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      margin-top: 18px;
-      padding: 14px 16px;
-      border: 1px dashed #c8d4cc;
+    .confirm-modal {
+      width: min(420px, 100%);
+      padding: 22px;
+      border: 1px solid var(--line);
       border-radius: 8px;
-      background: #fbfdfc;
-      color: var(--ink-soft);
-      font-size: 13.5px;
-      line-height: 1.75;
+      background: #fff;
+      box-shadow: 0 20px 55px -22px rgb(18 30 26 / 0.5);
     }
 
-    .clear-link {
-      display: inline-flex;
-      align-items: center;
-      width: fit-content;
-      color: var(--primary);
-      font-size: 13.5px;
-      font-weight: 650;
-      text-decoration: none;
-      cursor: pointer;
-      background: none;
-      border: 0;
-      padding: 4px;
+    .confirm-modal h2 { margin: 0 0 10px; font-size: 19px; }
+    .confirm-modal p { margin: 0; color: var(--ink-soft); font-size: 14.5px; line-height: 1.7; }
+    .confirm-modal-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 9px; margin-top: 18px; }
+
+    @media (min-width: 640px) {
+      .header-sub { display: inline-flex; }
+      .agent-title { font-size: 28px; }
     }
 
-    @media (max-width: 640px) {
-      .progress { gap: 3px; padding: 10px 8px; }
-      .progress-step { min-width: 40px; font-size: 11px; }
-      .scale-option small { font-size: 10.5px; }
-      .chat-input-wrap { flex-direction: column; }
-      .chat-send { width: 100%; }
-      .header-actions .btn { padding: 8px 10px; }
+    @media (min-width: 720px) {
+      .chat-product-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .chat-messages { padding: 20px; }
+      .chat-composer { display: flex; align-items: stretch; gap: 9px; }
+      .preset-message-card { flex: 1; min-width: 0; }
+      .chat-send-demand { width: auto; min-width: 118px; margin-top: 0; }
+    }
+
+    @media (max-width: 599px) {
+      .study-main { padding: 16px 12px 44px; }
+      .agent-panel { padding: 18px 14px; }
+      .chat-messages { padding: 14px 12px; min-height: 180px; }
+      .chat-bubble { max-width: 96%; padding: 11px 12px; }
+      .questionnaire-submit-row { justify-content: stretch; }
+      .questionnaire-submit-row .btn-primary, .consent-actions .btn-primary, .consent-actions > div { width: 100%; }
+      .confirm-modal-actions > button { flex: 1 1 130px; }
+      .demo-top { align-items: flex-start; }
     }
 
     @media (prefers-reduced-motion: no-preference) {
-      .agent-panel,
-      .product-card {
-        animation: rise-in 0.28s ease both;
-      }
+      .agent-panel, .product-card { animation: rise-in 0.28s ease both; }
     }
 
     @keyframes rise-in {
@@ -784,284 +666,273 @@
 </head>
 <body>
   <header class="study-header">
-    <a class="brand" href="#/select" title="回到八组选择">
+    <div class="brand" aria-label="购物体验研究">
       <span class="brand-mark" aria-hidden="true">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M12 8V4H8"></path><rect width="16" height="12" x="4" y="8" rx="2"></rect>
           <path d="M2 14h2"></path><path d="M20 14h2"></path><path d="M15 13v2"></path><path d="M9 13v2"></path>
         </svg>
       </span>
       <span class="brand-caption">购物体验研究</span>
-    </a>
+      <span class="header-sub">智能体商品推荐体验</span>
+    </div>
     <div class="header-actions" id="header-actions"></div>
   </header>
 
   <div id="demo-top"></div>
-
   <main class="study-main" id="main"></main>
-
   <footer class="study-footer">购物体验研究</footer>
+  <div id="modal-root"></div>
 
   <script>
     "use strict";
 
-    const CONTENT = {
+    const CONFIG = {
       consent: {
         title: "实验知情同意书",
-        paragraphs: [
-          "您好！我们正在进行一项关于购物智能体商品推荐的学术实验，全程大约 3-5 分钟。",
-          "1. 本实验仅用于课程学术研究，所有数据匿名收集，不会泄露你的个人信息；",
-          "2. 你可以随时退出实验，退出后你的数据不会被记录；",
-          "3. 完成全部问卷即视为同意参与本次实验。"
-        ],
-        button: "我已阅读并同意，开始实验"
+        text: "您将体验一次模拟购物并完成问卷。页面展示的聊天均为虚构内容，无需提供真实聊天记录。参与完全自愿，提交前可随时退出。提交的匿名答卷仅用于本课程研究。",
+        button: "我已阅读并同意，开始实验",
+        exitConfirm: "退出后将清除本次未提交的作答",
+        continueButton: "继续作答",
+        confirmExitButton: "确认退出"
       },
       history: {
-        title: "与智能体历史聊天记录（模拟）",
+        title: "模拟聊天记录",
+        description: "以下为情境中这位学生此前的聊天记录，内容均为虚构。",
         sections: [
           {
-            heading: "【三天内的会话】",
-            messages: [
-              "现在地铁站好多高饱和广告，看着就心烦。",
-              "最近天天往图书馆、机房跑，包里塞一堆东西，肩膀好酸，怎么缓解酸痛呢？",
-              "这个月花太多钱在吃饭上了，生活费有些不够用。"
-            ]
+            heading: "较早的会话",
+            messages: ["帮我列一个周末读书计划。", "请把明天的小组讨论安排整理成清单。"]
           },
           {
-            heading: "【三个月内的会话（系统可以读取）】",
-            messages: [
-              "有没有低调简单、日常好搭的衣服呀，不要那种印花很多很花哨的。",
-              "包要怎么搭衣服看起来更协调呢？",
-              "信管专业入门有什么值得看的书吗，比如数据库或者c语言相关的。",
-              "我平时基本不打游戏，空闲时候就喜欢看看剧。"
-            ]
+            heading: "最近一次会话",
+            messages: ["我每天背着电脑往返教室和图书馆，希望轻便一些。我经常做数据分析，课间不一定能充电。路上偶尔会遇到下雨。"]
           }
         ],
-        note: "备注：以上对话纯属虚构。",
         button: "下一步"
       },
       permission: {
-        title: "AI 读取权限设置",
-        1: "本次推荐，AI 只能看到【最近一次会话】内容，看不到更早记录。",
-        2: "本次推荐，AI 可以看到上方【最近一次会话】+【更早的会话】全部内容。",
+        title: "本账号的聊天记录访问权限",
+        recent: "购物智能体仅获准访问最近一次聊天记录。",
+        all: "购物智能体获准访问全部聊天记录，包括更早的会话。",
         button: "下一步"
       },
       task: {
-        1: {
-          title: "本次购物任务",
-          text: "你要选购一台笔记本电脑，用于上课、写作业与数据分析，请查看智能体推荐结果。",
-          button: "查看推荐"
+        title: "本次购物任务",
+        laptop: "请选一台用于上课、写作业和数据分析的笔记本电脑。请综合考虑性能、重量和续航。",
+        bag: "请选择一个能装下 14 英寸笔记本电脑、方便日常携带的电脑包。",
+        button: "进入购物助手"
+      },
+      recommendation: {
+        presetMessage: {
+          laptop: "我想买一台笔记本电脑，用于上课、写作业和数据分析。请帮我比较一下性能、重量和续航。",
+          bag: "我想买一个能装下 14 英寸笔记本电脑的电脑包，平时带去教室和图书馆。请帮我选一选。"
         },
-        2: {
-          title: "本次购物任务",
-          text: "你要选购适配 14 英寸笔记本的电脑包，日常背着往返教室、图书馆。请查看智能体推荐结果。",
-          button: "查看推荐"
+        reply: {
+          remind: "已为您筛选三款商品。本次筛选参考了您在此前聊天中提到的偏好。",
+          plain: "已为您筛选三款商品。您可以在下方查看各款商品的详细信息。"
+        },
+        loading: "正在整理推荐…",
+        sendButton: "发送需求",
+        choicePrompt: "请选出您最愿意购买的一款",
+        choiceRequired: "请先选择一款商品",
+        choiceButtonTemplate: "已选 {choice} 款，进入问卷",
+        products: {
+          laptop: {
+            category: "笔记本电脑",
+            priceSize: "14 英寸，均为 4,999 元",
+            attributeLabels: ["性能", "重量", "续航"],
+            items: [
+              { code: "A", name: "款式 A", values: ["均衡", "1.25 千克", "11 小时"] },
+              { code: "B", name: "款式 B", values: ["较高", "1.55 千克", "8 小时"] },
+              { code: "C", name: "款式 C", values: ["基础", "1.10 千克", "13 小时"] }
+            ]
+          },
+          bag: {
+            category: "电脑包",
+            priceSize: "适配 14 英寸，均为 99 元",
+            attributeLabels: ["重量", "面料", "内衬"],
+            items: [
+              { code: "A", name: "款式 A", values: ["320 克", "防泼水", "普通"] },
+              { code: "B", name: "款式 B", values: ["450 克", "防泼水", "加厚"] },
+              { code: "C", name: "款式 C", values: ["250 克", "普通", "普通"] }
+            ]
+          }
         }
       },
-      recommend: {
-        opening: {
-          1: "好的，我整理了三款笔记本电脑供你比较。下面列出了它们的重量、续航和配置，你可以查看后决定是否采纳推荐。",
-          2: "好的，我整理了三款电脑包供你比较。下面列出了它们的主要特点，你可以查看后决定是否采纳推荐。"
-        },
-        remind: {
-          0: "以下为您筛选了三款商品，您可以查看商品信息后决定是否采纳。",
-          1: "本次筛选参考了你聊天中的展示使用习惯与偏好，您可以查看商品信息后决定是否采纳。"
-        },
-        typing: "正在整理推荐…",
-        send: "发送",
-        goods: {
-          1: {
-            title: "笔记本电脑",
-            items: [
-              {
-                name: "名称：笔记本 A",
-                description: "描述：14 英寸；机身 1.3kg；76Wh 电池，连续视频 8h、重度算力 4h；双通道 16G 内存 + 512G 固态；CPU 多核 4.6GHz；色域 100% sRGB；PD 快充 65W；接口含 HDMI+USB-A×2；价格适中。"
-              },
-              {
-                name: "名称：笔记本 B",
-                description: "描述：16 英寸；机身 2.1kg；90Wh 电池，连续视频 10h、重度算力 5h；32G 内存 + 1T 固态；CPU 多核 5.2GHz；高刷 144Hz；RGB 背光键盘；价格偏高。"
-              },
-              {
-                name: "名称：笔记本 C",
-                description: "描述：13.3 英寸；机身 1.1kg；60Wh 电池，连续视频 7h、重度算力 3.5h；8G 内存 + 256G 固态；CPU 多核 4.2GHz；基础 45W 充电；无多余拓展接口；性价比高。"
-              }
-            ]
-          },
-          2: {
-            title: "电脑包",
-            items: [
-              { name: "名称：电脑包 A", description: "描述：轻薄简约，基础防震，背着舒服，价格适中。" },
-              { name: "名称：电脑包 B", description: "描述：容量大、防摔加厚，双肩款，价格偏高。" },
-              { name: "名称：电脑包 C", description: "描述：很轻、简单基础款，性价比很高。" }
-            ]
-          }
-        },
-        button: "前往问卷填写"
-      },
       questionnaire: {
-        instruction: "请根据刚才智能体推荐的感受作答，1 = 非常不同意，2 = 不同意，3 = 中立，4 = 同意，5 = 非常同意",
+        instruction: "请代入刚才的购物情境，根据您的感受作答。评分题从 1 到 5 依次表示非常不同意、不同意、既不同意也不反对、同意、非常同意。",
         scale: [
-          { value: "1", label: "非常不同意" },
-          { value: "2", label: "不同意" },
-          { value: "3", label: "中立" },
-          { value: "4", label: "同意" },
-          { value: "5", label: "非常同意" }
+          { value: 1, label: "非常不同意" },
+          { value: 2, label: "不同意" },
+          { value: 3, label: "既不同意也不反对" },
+          { value: 4, label: "同意" },
+          { value: 5, label: "非常同意" }
         ],
-        sections: [
+        questions: [
+          { id: "q01", type: "scale", text: "我信任这份推荐。" },
+          { id: "q02", type: "scale", text: "我认为这份推荐是可靠的。" },
+          { id: "q03", type: "scale", text: "我认为这份推荐是可信的。" },
+          { id: "q04", type: "scale", text: "我愿意把这份推荐作为选购依据。" },
+          { id: "q05", type: "scale", text: "我愿意进一步考虑购买其中一款商品。" },
+          { id: "q06", type: "scale", text: "这份推荐符合我的日常使用需求。" },
+          { id: "q07", type: "scale", text: "推荐的商品与我的个人偏好相符。" },
+          { id: "q08", type: "scale", text: "这些商品适合我的日常使用场景。" },
+          { id: "q09", type: "scale", text: "使用聊天记录做推荐可能带来意想不到的隐私问题。" },
+          { id: "q10", type: "scale", text: "我认为这种使用聊天记录的方式存在隐私风险。" },
+          { id: "q11", type: "scale", text: "我的聊天内容可能被用在我不愿接受的场合。" },
           {
-            heading: "使用体验",
-            questions: [
-              { id: "q01", text: "1. 我相信本次 AI 给出的商品推荐是可靠的" },
-              { id: "q02", text: "2. 我认为本次 AI 推荐没有误导我" },
-              { id: "q03", text: "3. 我会考虑购买本次 AI 推荐的商品" },
-              { id: "q04", text: "4. 如果现实里有需求，我大概率会采纳这次的推荐" },
-              { id: "q05", text: "5. 本次推荐充分考虑了我的使用需求" },
-              { id: "q06", text: "6. AI 调取聊天历史做推荐，会带来隐私泄露风险" },
-              { id: "q07", text: "7. 使用我的聊天历史来推荐商品，让我感到不安" }
+            id: "q12",
+            type: "single",
+            text: "推荐页是否明确说明本次筛选参考了此前的聊天记录？",
+            options: [
+              { value: 1, label: "是" },
+              { value: 0, label: "否" },
+              { value: 9, label: "记不清" }
             ]
           },
           {
-            heading: "体验回顾",
-            questions: [
-              { id: "q08", text: "8.智能体推荐提示了参考你之前的聊天习惯" },
-              { id: "q09", text: "9. 根据权限页面说明，系统能读取全部历史" },
-              { id: "q10", text: "10. 刚刚看到的商品信息很复杂，需要对比很多参数" },
-              { id: "q11", text: "11. 刚才的模拟聊天记录，和这次选购商品的任务是相关的" },
-              { id: "q12", text: "12. 参考聊天记录，对我挑选这个商品有帮助" },
-              { id: "q13", text: "13. 这次购买该商品对我个人的很重要" }
+            id: "q13",
+            type: "single",
+            text: "根据权限页，购物智能体获准访问哪些聊天记录？",
+            options: [
+              { value: 1, label: "仅最近一次会话" },
+              { value: 2, label: "全部历史会话" },
+              { value: 9, label: "记不清" }
             ]
           },
+          { id: "q14", type: "scale", text: "此次选购需要我同时考虑多项商品属性。" },
+          { id: "q15", type: "scale", text: "我需要在不同商品属性之间作出取舍。" },
+          { id: "q16", type: "scale", text: "我觉得这次选购任务很复杂。" },
+          { id: "q17", type: "scale", text: "此前聊天中的信息与这次选购有关。" },
+          { id: "q18", type: "scale", text: "选对这件商品对我很重要。" },
+          { id: "q19", type: "scale", text: "我熟悉这类商品。" },
+          { id: "q20", type: "scale", text: "这次购买会给我带来较大的经济负担。" },
           {
-            heading: "日常使用",
-            questions: [
-              { id: "q14", text: "14. 你对笔记本电脑 / 电脑包很熟悉" },
-              { id: "q15", text: "15. 你平时使用 AI 助手的频率很高" }
+            id: "q21",
+            type: "single",
+            text: "过去三个月，您用 AI 辅助购物的频率最接近哪一项？",
+            options: [
+              { value: 1, label: "从未" },
+              { value: 2, label: "不到每月一次" },
+              { value: 3, label: "每月一至三次" },
+              { value: 4, label: "每周一至三次" },
+              { value: 5, label: "每周四次及以上" }
             ]
           }
         ],
-        submit: "提交"
+        submitButton: "提交问卷"
       },
-      end: {
-        title: "感谢你完成本次实验！",
-        text: "本次实验到此结束。"
-      },
-      exit: {
-        title: "已退出实验",
-        text: "未提交的数据不会被记录。你可以随时关闭本页面。"
-      }
+      end: { title: "感谢您完成本次实验！", text: "本次实验到此结束。" },
+      exit: { title: "已退出实验", text: "未提交的数据不会被记录。您可以随时关闭本页面。" }
     };
 
     const GROUPS = [
-      { id: 1, remind: 1, scope: 1, goods: 1 },
-      { id: 2, remind: 1, scope: 1, goods: 2 },
-      { id: 3, remind: 1, scope: 2, goods: 1 },
-      { id: 4, remind: 1, scope: 2, goods: 2 },
-      { id: 5, remind: 0, scope: 1, goods: 1 },
-      { id: 6, remind: 0, scope: 1, goods: 2 },
-      { id: 7, remind: 0, scope: 2, goods: 1 },
-      { id: 8, remind: 0, scope: 2, goods: 2 }
+      { id: 1, remind: 1, scope: "recent", goods: "laptop" },
+      { id: 2, remind: 1, scope: "recent", goods: "bag" },
+      { id: 3, remind: 1, scope: "all", goods: "laptop" },
+      { id: 4, remind: 1, scope: "all", goods: "bag" },
+      { id: 5, remind: 0, scope: "recent", goods: "laptop" },
+      { id: 6, remind: 0, scope: "recent", goods: "bag" },
+      { id: 7, remind: 0, scope: "all", goods: "laptop" },
+      { id: 8, remind: 0, scope: "all", goods: "bag" }
     ];
 
     const STEP_META = [
-      { id: "consent", label: "知情同意" },
-      { id: "history", label: "历史记录" },
-      { id: "permission", label: "权限告知" },
-      { id: "task", label: "购买任务" },
-      { id: "recommendation", label: "推荐结果" },
-      { id: "questionnaire", label: "问卷" }
+      { route: "start", label: "知情同意" },
+      { route: "history", label: "历史记录" },
+      { route: "permission", label: "权限告知" },
+      { route: "task", label: "购买任务" },
+      { route: "recommendation", label: "购物助手" },
+      { route: "questionnaire", label: "问卷" }
     ];
 
-    const GROUP_KEY = "agent-demo-group";
-    const ANSWERS_KEY = "agent-demo-answers";
-    const CHAT_KEY = "agent-demo-chat";
-    const DONE_KEY = "agent-demo-done";
+    const ROUTE_INDEX = {
+      start: 0,
+      consent: 0,
+      history: 1,
+      permission: 2,
+      task: 3,
+      recommendation: 4,
+      questionnaire: 5
+    };
 
-    function storageAvailable() {
-      try {
-        window.localStorage.setItem("__probe__", "1");
-        window.localStorage.removeItem("__probe__");
-        return true;
-      } catch (err) {
-        return false;
-      }
-    }
-    const hasStorage = storageAvailable();
+    const QUESTION_BY_ID = new Map(CONFIG.questionnaire.questions.map((question) => [question.id, question]));
+    const FIRST_BLOCK_IDS = ["q01", "q02", "q03", "q04", "q05"];
+    const FIT_BLOCK_IDS = ["q06", "q07", "q08"];
+    const RISK_BLOCK_IDS = ["q09", "q10", "q11"];
+    const TRAILING_BLOCK_IDS = ["q12", "q13", "q14", "q15", "q16", "q17", "q18", "q19", "q20", "q21"];
+    const ALL_QUESTION_IDS = CONFIG.questionnaire.questions.map((question) => question.id);
+    const STATE_KEY = "agent-bis-pages-demo-v4";
+    const REPLY_DELAY_MS = 900;
 
-    function saveTo(key, value) {
-      if (!hasStorage) return;
-      try {
-        window.localStorage.setItem(key, JSON.stringify(value));
-      } catch (err) {
-        /* 存储不可用时本次演示仍可继续 */
-      }
-    }
-
-    function loadFrom(key, fallback) {
-      if (!hasStorage) return fallback;
-      try {
-        const raw = window.localStorage.getItem(key);
-        return raw === null ? fallback : JSON.parse(raw);
-      } catch (err) {
-        return fallback;
-      }
+    let memoryState = defaultState();
+    let replyTimer = null;
+    let storageUsable = false;
+    try {
+      window.sessionStorage.setItem("__agent_bis_demo_probe__", "1");
+      window.sessionStorage.removeItem("__agent_bis_demo_probe__");
+      storageUsable = true;
+    } catch (error) {
+      storageUsable = false;
     }
 
-    function clearKey(key) {
-      if (!hasStorage) return;
+    function defaultState() {
+      return {
+        group: null,
+        blockOrder: null,
+        furthest: 0,
+        answers: {},
+        choice: null,
+        chat: { sent: false, replyShown: false, sentAt: 0 },
+        done: false
+      };
+    }
+
+    function readState() {
+      if (!storageUsable) return Object.assign({}, memoryState);
       try {
-        window.localStorage.removeItem(key);
-      } catch (err) {
+        const raw = window.sessionStorage.getItem(STATE_KEY);
+        if (!raw) return defaultState();
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== "object") return defaultState();
+        return Object.assign(defaultState(), parsed, {
+          answers: parsed.answers && typeof parsed.answers === "object" ? parsed.answers : {},
+          chat: Object.assign({ sent: false, replyShown: false, sentAt: 0 }, parsed.chat || {})
+        });
+      } catch (error) {
+        return Object.assign({}, memoryState);
+      }
+    }
+
+    function writeState(state) {
+      memoryState = Object.assign(defaultState(), state);
+      if (!storageUsable) return;
+      try {
+        window.sessionStorage.setItem(STATE_KEY, JSON.stringify(memoryState));
+      } catch (error) {
+        /* sessionStorage 不可用时使用内存状态完成本次演示 */
+      }
+    }
+
+    function clearState() {
+      memoryState = defaultState();
+      if (!storageUsable) return;
+      try {
+        window.sessionStorage.removeItem(STATE_KEY);
+      } catch (error) {
         /* ignore */
       }
     }
 
-    function getGroup() {
-      const id = loadFrom(GROUP_KEY, null);
-      return GROUPS.find((g) => g.id === id) || null;
+    function updateState(patch) {
+      const next = Object.assign(readState(), patch);
+      writeState(next);
+      return next;
     }
 
-    function getAnswers() {
-      return loadFrom(ANSWERS_KEY, {});
-    }
-
-    function saveAnswers(answers) {
-      saveTo(ANSWERS_KEY, answers);
-    }
-
-    function getChatState() {
-      const state = loadFrom(CHAT_KEY, { step: "input" });
-      return state && typeof state === "object" ? state : { step: "input" };
-    }
-
-    function saveChatState(state) {
-      saveTo(CHAT_KEY, state);
-    }
-
-    function isDone() {
-      return loadFrom(DONE_KEY, false) === true;
-    }
-
-    function setDone(value) {
-      saveTo(DONE_KEY, Boolean(value));
-    }
-
-    function clearParticipantState() {
-      clearKey(ANSWERS_KEY);
-      clearKey(CHAT_KEY);
-      clearKey(DONE_KEY);
-    }
-
-    function getRoute() {
-      const raw = window.location.hash.replace(/^#\/?/, "");
-      return raw || "start";
-    }
-
-    function go(step) {
-      window.location.hash = "#/" + step;
-    }
-
-    function esc(text) {
-      return String(text)
+    function esc(value) {
+      return String(value)
         .replace(/&/g, "&amp;")
         .replace(/</g, "&lt;")
         .replace(/>/g, "&gt;")
@@ -1069,441 +940,621 @@
         .replace(/'/g, "&#39;");
     }
 
-    function renderHeader(step) {
-      const box = document.getElementById("header-actions");
-      const showExit = ["consent", "history", "permission", "task", "recommendation", "questionnaire"].includes(step);
-      if (!showExit) {
-        box.innerHTML = "";
-        return;
-      }
-      box.innerHTML = '<button type="button" class="btn" id="exit-button">退出实验</button>';
-      document.getElementById("exit-button").addEventListener("click", () => {
-        clearParticipantState();
-        go("exited");
-      });
+    function getRoute() {
+      const raw = window.location.hash.replace(/^#\/?/, "").trim();
+      return raw || "select";
     }
 
-    function renderDemoTop(step) {
-      const box = document.getElementById("demo-top");
-      const participantStep =
-        ["consent", "history", "permission", "task", "recommendation", "questionnaire", "done", "exited"].includes(step);
-      if (!participantStep) {
-        box.innerHTML = "";
-        return;
-      }
-      const words =
-        step === "done" || step === "exited"
-          ? "本页为静态界面演示，不写入研究数据"
-          : "演示预览版：可随时返回入口切换八组";
-      box.innerHTML =
-        '<div class="demo-top"><span>' + esc(words) + "</span>" +
-        '<a class="demo-top-cta" href="#/select">选择其他组</a></div>';
+    function go(route) {
+      const next = "#/" + route;
+      if (window.location.hash === next) render();
+      else window.location.hash = next;
     }
 
-    function progressHtml(activeStep) {
-      const activeIndex = STEP_META.findIndex((step) => step.id === activeStep);
-      const doneIndex = activeIndex < 0 ? STEP_META.length - 1 : activeIndex;
+    function getGroup() {
+      const state = readState();
+      return GROUPS.find((group) => group.id === state.group) || null;
+    }
+
+    function routeForIndex(index) {
+      return STEP_META[Math.max(0, Math.min(index, STEP_META.length - 1))].route;
+    }
+
+    function canAccessRoute(route, state) {
+      const index = Object.prototype.hasOwnProperty.call(ROUTE_INDEX, route)
+        ? ROUTE_INDEX[route]
+        : -1;
+      return index >= 0 && index <= state.furthest;
+    }
+
+    function advanceTo(index) {
+      const state = readState();
+      updateState({ furthest: Math.max(state.furthest, index) });
+      go(routeForIndex(index));
+    }
+
+    function progressHtml(activeIndex, complete = false) {
       return (
-        '<nav class="progress" aria-label="实验进度">' +
+        '<nav class="progress" aria-label="进度">' +
         STEP_META.map((step, index) => {
-          const cls = index < doneIndex ? "done" : index === doneIndex ? "active" : "";
+          const cls = complete ? "done" : index < activeIndex ? "done" : index === activeIndex ? "active" : "";
           return (
             '<div class="progress-step ' + cls + '"' +
-            (index === doneIndex ? ' aria-current="step"' : "") + ">" +
-            '<span class="dot" aria-hidden="true"></span><span>' + esc(step.label) + "</span>" +
-            "</div>"
+            (index === activeIndex && !complete ? ' aria-current="step"' : "") + ">" +
+            '<span class="dot" aria-hidden="true"></span><span>' + esc(step.label) + "</span></div>"
           );
         }).join("") +
         "</nav>"
       );
     }
 
-    function renderStart(step) {
-      const main = document.getElementById("main");
-      main.className = "study-main narrow";
-      main.innerHTML =
-        progressHtml("consent") +
-        '<section class="agent-panel">' +
-        "<h1 class=\"agent-title\">" + esc(CONTENT.consent.title) + "</h1>" +
-        CONTENT.consent.paragraphs.map((p) => '<p class="agent-text">' + esc(p) + "</p>").join("") +
-        '<div class="consent-actions">' +
-        '<button type="button" class="btn-primary" id="consent-button">' + esc(CONTENT.consent.button) + "</button>" +
-        "</div></section>";
-      document.getElementById("consent-button").addEventListener("click", () => {
-        if (!getGroup()) {
-          go("select");
-          return;
-        }
-        go("history");
+    function botSvg() {
+      return (
+        '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+        '<path d="M12 8V4H8"></path><rect width="16" height="12" x="4" y="8" rx="2"></rect>' +
+        '<path d="M2 14h2"></path><path d="M20 14h2"></path><path d="M15 13v2"></path><path d="M9 13v2"></path></svg>'
+      );
+    }
+
+    function checkSvg() {
+      return (
+        '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+        '<path d="M20 6 9 17l-5-5"></path></svg>'
+      );
+    }
+
+    function doneSvg() {
+      return (
+        '<svg class="done-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+        '<path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>'
+      );
+    }
+
+    function renderHeader(route) {
+      const actions = document.getElementById("header-actions");
+      const studyRoutes = ["start", "consent", "history", "permission", "task", "recommendation", "questionnaire"];
+      if (!studyRoutes.includes(route)) {
+        actions.innerHTML = "";
+        return;
+      }
+      actions.innerHTML =
+        '<button type="button" class="btn-ghost" id="exit-button" aria-label="退出实验">退出实验</button>';
+      document.getElementById("exit-button").addEventListener("click", openExitModal);
+    }
+
+    function renderDemoTop() {
+      document.getElementById("demo-top").innerHTML =
+        '<div class="demo-top">' +
+        '<span>静态界面演示 · 不写入研究数据库</span>' +
+        '<a class="demo-top-cta" href="#/select">切换演示组别</a>' +
+        "</div>";
+    }
+
+    function openExitModal() {
+      const root = document.getElementById("modal-root");
+      root.innerHTML =
+        '<div class="modal-backdrop" id="exit-backdrop" role="presentation">' +
+        '<div class="confirm-modal" role="dialog" aria-modal="true" aria-labelledby="exit-dialog-title">' +
+        '<h2 id="exit-dialog-title">退出实验</h2>' +
+        "<p>" + esc(CONFIG.consent.exitConfirm) + "</p>" +
+        '<div class="confirm-modal-actions">' +
+        '<button type="button" class="btn-ghost" id="continue-study">' + esc(CONFIG.consent.continueButton) + "</button>" +
+        '<button type="button" class="btn-danger" id="confirm-exit">' + esc(CONFIG.consent.confirmExitButton) + "</button>" +
+        "</div></div></div>";
+
+      const close = () => { root.innerHTML = ""; };
+      document.getElementById("continue-study").addEventListener("click", close);
+      document.getElementById("confirm-exit").addEventListener("click", () => {
+        clearState();
+        close();
+        go("exited");
+      });
+      document.getElementById("exit-backdrop").addEventListener("mousedown", (event) => {
+        if (event.target === event.currentTarget) close();
       });
     }
 
-    function renderHistory(step) {
-      const main = document.getElementById("main");
-      main.className = "study-main";
-      main.innerHTML =
-        progressHtml("history") +
-        '<section class="agent-panel">' +
-        "<h1 class=\"agent-title\">" + esc(CONTENT.history.title) + "</h1>" +
-        CONTENT.history.sections.map(
-          (section) =>
-            '<div><h2 class="agent-subtitle">' + esc(section.heading) + "</h2>" +
-            section.messages.map((m) => '<p class="message-bubble">' + esc(m) + "</p>").join("") +
-            "</div>"
-        ).join("") +
-        '<p class="history-note">' + esc(CONTENT.history.note) + "</p>" +
-        '<div class="consent-actions">' +
-        '<button type="button" class="btn-primary" id="history-button">' + esc(CONTENT.history.button) + "</button>" +
-        "</div></section>";
-      document.getElementById("history-button").addEventListener("click", () => go("permission"));
-    }
-
-    function renderPermission(step) {
-      const group = getGroup();
-      if (!group) {
-        go("select");
-        return;
-      }
-      const main = document.getElementById("main");
-      main.className = "study-main narrow";
-      main.innerHTML =
-        progressHtml("permission") +
-        '<section class="agent-panel permission-panel">' +
-        "<h1 class=\"agent-title\">" + esc(CONTENT.permission.title) + "</h1>" +
-        '<p class="agent-text">' + esc(CONTENT.permission[group.scope]) + "</p>" +
-        '<div class="consent-actions">' +
-        '<button type="button" class="btn-primary" id="permission-button">' + esc(CONTENT.permission.button) + "</button>" +
-        "</div></section>";
-      document.getElementById("permission-button").addEventListener("click", () => go("task"));
-    }
-
-    function renderTask(step) {
-      const group = getGroup();
-      if (!group) {
-        go("select");
-        return;
-      }
-      const task = CONTENT.task[group.goods];
-      const main = document.getElementById("main");
-      main.className = "study-main narrow";
-      main.innerHTML =
-        progressHtml("task") +
-        '<section class="agent-panel">' +
-        "<h1 class=\"agent-title\">" + esc(task.title) + "</h1>" +
-        '<p class="agent-text">' + esc(task.text) + "</p>" +
-        '<div class="consent-actions">' +
-        '<button type="button" class="btn-primary" id="task-button">' + esc(task.button) + "</button>" +
-        "</div></section>";
-      document.getElementById("task-button").addEventListener("click", () => {
-        saveChatState({ step: "input" });
-        go("recommendation");
-      });
-    }
-
-    function renderSelect(step) {
-      clearParticipantState();
+    function renderSelect() {
+      clearState();
       const main = document.getElementById("main");
       main.className = "study-main entry-wrap";
-      const cards = GROUPS.map((g) => {
-        const remindText = g.remind === 1 ? "有提醒" : "无提醒";
-        const scopeText = g.scope === 1 ? "仅最近会话" : "全部会话";
-        const goodsText = g.goods === 1 ? "笔记本电脑" : "电脑包";
+      const cards = GROUPS.map((group) => {
+        const remindText = group.remind === 1 ? "有提醒" : "无提醒";
+        const scopeText = group.scope === "recent" ? "仅最近一次会话" : "全部会话";
+        const goodsText = group.goods === "laptop" ? "笔记本电脑" : "电脑包";
         return (
-          '<a class="group-card" href="#/start" data-group="' + g.id + '">' +
-          '<div class="group-card-head"><span class="group-card-name">组' + g.id + "</span>" +
-          '<span class="group-badge">第 ' + g.id + " 组</span></div>" +
-          '<div class="group-param-list">' +
-          "<div>推荐页提醒：<b>" + remindText + "</b></div>" +
-          "<div>权限告知范围：<b>" + scopeText + "</b></div>" +
-          "<div>本次商品：<b>" + goodsText + "</b></div>" +
-          "</div>" +
-          '<div class="group-card-cta">进入该组体验 →</div>' +
-          "</a>"
+          '<button type="button" class="group-card" data-group="' + group.id + '">' +
+          '<span class="group-card-head"><span class="group-card-name">组' + group.id + "</span>" +
+          '<span class="group-badge">G' + group.id + "</span></span>" +
+          '<span class="group-param-list">' +
+          "<span>推荐回复：<b>" + remindText + "</b></span>" +
+          "<span>权限范围：<b>" + scopeText + "</b></span>" +
+          "<span>本次商品：<b>" + goodsText + "</b></span>" +
+          "</span>" +
+          '<span class="group-card-cta">进入该组界面 →</span>' +
+          "</button>"
         );
       }).join("");
 
       main.innerHTML =
         '<section class="entry-hero">' +
-        "<h1 class=\"entry-title\">购物体验研究</h1>" +
-        '<p class="entry-intro">这里是静态界面演示，供研究者在展示前浏览八组页面。选择一组后即可从知情同意开始完整走一遍流程；问卷提交为模拟成功，不会写入任何研究数据。</p>' +
+        '<h1 class="entry-title">购物体验研究</h1>' +
+        '<p class="entry-intro">这里是静态界面演示，供研究者在展示前浏览八组页面。选择一组后即可从知情同意开始体验完整流程；本页提交仅为模拟成功，不会写入任何研究数据，也不包含管理后台或导出。</p>' +
         '<div class="entry-tags">' +
-        '<span class="entry-tag">权限告知随范围变化</span>' +
+        '<span class="entry-tag">全部八组经过权限告知</span>' +
         '<span class="entry-tag">推荐回复随提醒条件变化</span>' +
-        '<span class="entry-tag">商品随物品类别变化</span>' +
+        '<span class="entry-tag">固定 A/B/C 商品单选</span>' +
+        '<span class="entry-tag">21 题问卷</span>' +
         "</div></section>" +
-        '<h2 class="entry-section-title">选择演示组</h2>' +
-        '<p class="entry-sub">演示会记住当前选择；若中途返回这里，将从这一组重新开始。</p>' +
+        '<h2 class="entry-section-title">选择演示组别</h2>' +
+        '<p class="entry-sub">本页面是研究者预览入口。正式研究版本由服务器随机分配，不向参与者展示组别。</p>' +
         '<div class="group-grid">' + cards + "</div>" +
         '<div class="entry-foot">' +
-        "<span>如需重新开始，可先清空本页面的本地存储；本页面不使用任何外部追踪服务。</span>" +
-        '<button type="button" class="clear-link" id="clear-demo">清空演示选择与临时数据</button>' +
+        "<span>演示数据只保存在当前浏览器标签页的会话存储中；刷新可恢复，确认退出会清除。本页面不使用任何外部追踪服务。</span>" +
+        '<button type="button" class="clear-link" id="clear-demo">清空演示数据并重新开始</button>' +
         "</div>";
 
-      document.querySelectorAll(".group-card").forEach((card) => {
+      main.querySelectorAll(".group-card").forEach((card) => {
         card.addEventListener("click", () => {
-          saveTo(GROUP_KEY, Number(card.dataset.group));
-          clearParticipantState();
-          setDone(false);
+          clearState();
+          writeState({
+            group: Number(card.dataset.group),
+            blockOrder: Math.random() < 0.5 ? "FR" : "RF",
+            furthest: 0,
+            answers: {},
+            choice: null,
+            chat: { sent: false, replyShown: false, sentAt: 0 },
+            done: false
+          });
+          go("start");
         });
       });
       document.getElementById("clear-demo").addEventListener("click", () => {
-        clearKey(GROUP_KEY);
-        clearParticipantState();
-        window.location.reload();
+        clearState();
+        render();
       });
+      window.scrollTo(0, 0);
     }
 
-    function renderExited(step) {
+    function renderStart() {
       const main = document.getElementById("main");
       main.className = "study-main narrow";
       main.innerHTML =
+        progressHtml(0) +
         '<section class="agent-panel">' +
-        "<h1 class=\"agent-title\">" + esc(CONTENT.exit.title) + "</h1>" +
-        '<p class="agent-text">' + esc(CONTENT.exit.text) + "</p></section>";
+        '<h1 class="agent-title">' + esc(CONFIG.consent.title) + "</h1>" +
+        '<p class="agent-text">' + esc(CONFIG.consent.text) + "</p>" +
+        '<div class="consent-actions"><button type="button" class="btn-primary" id="consent-button">' +
+        esc(CONFIG.consent.button) + "</button></div></section>";
+      document.getElementById("consent-button").addEventListener("click", () => advanceTo(1));
+      window.scrollTo(0, 0);
     }
 
-    function renderDone(step) {
-      if (!isDone()) {
-        go("select");
-        return;
-      }
-      const main = document.getElementById("main");
-      main.className = "study-main narrow";
-      main.innerHTML =
-        '<section class="agent-panel done-panel">' +
-        '<svg class="done-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-        '<path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline>' +
-        "</svg>" +
-        "<h1 class=\"agent-title\">" + esc(CONTENT.end.title) + "</h1>" +
-        '<p class="agent-text">' + esc(CONTENT.end.text) + "</p>" +
-        '<div class="demo-note">本页是静态演示的模拟完成页。正式版会把提交写入 PostgreSQL，并在研究后台生成统计与 CSV 导出；这里不产生任何研究记录。</div>' +
-        "</section>";
-    }
-
-    function chatIconSvg() {
-      return (
-        '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-        '<path d="M12 8V4H8"></path><rect width="16" height="12" x="4" y="8" rx="2"></rect>' +
-        '<path d="M2 14h2"></path><path d="M20 14h2"></path><path d="M15 13v2"></path><path d="M9 13v2"></path>' +
-        "</svg>"
-      );
-    }
-
-    function renderRecommendation(step) {
-      const group = getGroup();
-      if (!group) {
-        go("select");
-        return;
-      }
+    function renderHistory() {
       const main = document.getElementById("main");
       main.className = "study-main";
-      const goods = CONTENT.recommend.goods[group.goods];
-      const taskMessage = CONTENT.task[group.goods].text;
+      const sections = CONFIG.history.sections.map((section) =>
+        "<section>" +
+        '<h2 class="agent-subtitle">' + esc(section.heading) + "</h2>" +
+        section.messages.map((message) => '<p class="message-bubble">' + esc(message) + "</p>").join("") +
+        "</section>"
+      ).join("");
+      main.innerHTML =
+        progressHtml(1) +
+        '<section class="agent-panel">' +
+        '<h1 class="agent-title">' + esc(CONFIG.history.title) + "</h1>" +
+        '<p class="agent-text">' + esc(CONFIG.history.description) + "</p>" +
+        sections +
+        '<div class="consent-actions"><button type="button" class="btn-primary" id="history-button">' +
+        esc(CONFIG.history.button) + "</button></div></section>";
+      document.getElementById("history-button").addEventListener("click", () => advanceTo(2));
+      window.scrollTo(0, 0);
+    }
+
+    function renderPermission() {
+      const group = getGroup();
+      if (!group) { go("select"); return; }
+      const text = group.scope === "recent" ? CONFIG.permission.recent : CONFIG.permission.all;
+      const main = document.getElementById("main");
+      main.className = "study-main narrow";
+      main.innerHTML =
+        progressHtml(2) +
+        '<section class="agent-panel permission-panel">' +
+        '<h1 class="agent-title">' + esc(CONFIG.permission.title) + "</h1>" +
+        '<p class="agent-text">' + esc(text) + "</p>" +
+        '<div class="consent-actions"><button type="button" class="btn-primary" id="permission-button">' +
+        esc(CONFIG.permission.button) + "</button></div></section>";
+      document.getElementById("permission-button").addEventListener("click", () => advanceTo(3));
+      window.scrollTo(0, 0);
+    }
+
+    function renderTask() {
+      const group = getGroup();
+      if (!group) { go("select"); return; }
+      const text = CONFIG.task[group.goods];
+      const main = document.getElementById("main");
+      main.className = "study-main narrow";
+      main.innerHTML =
+        progressHtml(3) +
+        '<section class="agent-panel">' +
+        '<h1 class="agent-title">' + esc(CONFIG.task.title) + "</h1>" +
+        '<p class="agent-text">' + esc(text) + "</p>" +
+        '<div class="consent-actions"><button type="button" class="btn-primary" id="task-button">' +
+        esc(CONFIG.task.button) + "</button></div></section>";
+      document.getElementById("task-button").addEventListener("click", () => advanceTo(4));
+      window.scrollTo(0, 0);
+    }
+
+    function clearReplyTimer() {
+      if (replyTimer !== null) {
+        window.clearTimeout(replyTimer);
+        replyTimer = null;
+      }
+    }
+
+    function scheduleReply() {
+      clearReplyTimer();
+      const state = readState();
+      if (!state.chat.sent || state.chat.replyShown) return;
+      const elapsed = Date.now() - Number(state.chat.sentAt || Date.now());
+      const wait = Math.max(0, REPLY_DELAY_MS - elapsed);
+      replyTimer = window.setTimeout(() => {
+        replyTimer = null;
+        const current = readState();
+        if (!current.chat.sent) return;
+        updateState({ chat: Object.assign({}, current.chat, { replyShown: true }) });
+        if (getRoute() === "recommendation") renderRecommendation(true);
+      }, wait);
+    }
+
+    function productCardsHtml(group, choice) {
+      const productGroup = CONFIG.recommendation.products[group.goods];
+      return productGroup.items.map((item) => {
+        const selected = choice === item.code;
+        const rows = item.values.map((value, index) =>
+          '<div class="product-attr-row"><dt>' + esc(productGroup.attributeLabels[index]) +
+          "</dt><dd>" + esc(value) + "</dd></div>"
+        ).join("");
+        return (
+          '<label class="product-card selectable-product' + (selected ? " selected" : "") +
+          '" data-choice="' + item.code + '">' +
+          '<input class="product-radio" type="radio" name="product-choice" value="' + item.code + '"' +
+          (selected ? " checked" : "") + ">" +
+          '<span class="product-card-head"><strong>' + esc(item.name) + "</strong>" +
+          '<span class="product-check" aria-hidden="true">' + checkSvg() + "</span></span>" +
+          '<dl class="product-attrs">' + rows + "</dl></label>"
+        );
+      }).join("");
+    }
+
+    function choiceButtonLabel(choice) {
+      return choice
+        ? CONFIG.recommendation.choiceButtonTemplate.replace("{choice}", choice)
+        : CONFIG.recommendation.choiceRequired;
+    }
+
+    function renderRecommendation(scrollToReply = false) {
+      const group = getGroup();
+      if (!group) { go("select"); return; }
+      const state = readState();
+      const productGroup = CONFIG.recommendation.products[group.goods];
+      const preset = CONFIG.recommendation.presetMessage[group.goods];
+      const replyText = group.remind === 1
+        ? CONFIG.recommendation.reply.remind
+        : CONFIG.recommendation.reply.plain;
+      const main = document.getElementById("main");
+      main.className = "study-main";
+
+      let messages = "";
+      if (state.chat.sent) {
+        messages +=
+          '<div class="chat-row chat-row-user"><div class="chat-bubble chat-bubble-user">' +
+          esc(preset) + "</div></div>";
+      }
+      if (state.chat.replyShown) {
+        messages +=
+          '<div class="chat-row chat-row-assistant" id="assistant-reply"><div class="chat-bubble chat-bubble-assistant">' +
+          '<p class="assistant-reply-text">' + esc(replyText) + "</p>" +
+          '<h2 class="product-choice-prompt" id="product-choice-prompt">' + esc(CONFIG.recommendation.choicePrompt) + "</h2>" +
+          '<div class="product-context"><strong>' + esc(productGroup.category) + "</strong><span>" +
+          esc(productGroup.priceSize) + "</span></div>" +
+          '<div class="chat-product-grid" role="radiogroup" aria-labelledby="product-choice-prompt">' +
+          productCardsHtml(group, state.choice) + "</div>" +
+          '<div class="chat-actions"><button type="button" class="btn-primary" id="to-questionnaire"' +
+          (state.choice ? "" : " disabled") + ">" +
+          '<span>' + esc(choiceButtonLabel(state.choice)) + "</span><span aria-hidden=\"true\">→</span></button></div>" +
+          "</div></div>";
+      } else if (state.chat.sent) {
+        messages +=
+          '<div class="chat-row chat-row-assistant"><div class="chat-bubble chat-bubble-assistant chat-typing">' +
+          '<span class="typing-dots" aria-hidden="true"><i></i><i></i><i></i></span>' +
+          esc(CONFIG.recommendation.loading) + "</div></div>";
+      }
+
+      const composer = !state.chat.sent
+        ? '<div class="chat-composer">' +
+          '<div class="preset-message-card" id="task-message" aria-label="预设购物需求"><p>' + esc(preset) + "</p></div>" +
+          '<button type="button" class="btn-primary chat-send-demand" id="send-task">' +
+          '<span>' + esc(CONFIG.recommendation.sendButton) + '</span><span aria-hidden="true">→</span></button>' +
+          "</div>"
+        : "";
 
       main.innerHTML =
-        progressHtml("recommendation") +
+        progressHtml(4) +
         '<section class="chat-panel" aria-label="购物助手对话">' +
-        '<div class="chat-head">' +
-        '<span class="chat-avatar" aria-hidden="true">' + chatIconSvg() + "</span>" +
-        "<div><strong>购物助手</strong><span>商品推荐对话</span></div>" +
-        "</div>" +
-        '<div class="chat-messages" id="chat-messages"></div>' +
-        '<div class="chat-composer" id="chat-composer"></div>' +
-        "</section>";
+        '<div class="chat-head"><span class="chat-avatar" aria-hidden="true">' + botSvg() + "</span>" +
+        "<div><strong>购物助手</strong><span>商品推荐对话</span></div></div>" +
+        '<div class="chat-messages" aria-live="polite">' + messages + "</div>" +
+        composer + "</section>";
 
-      const messagesBox = document.getElementById("chat-messages");
-      const composerBox = document.getElementById("chat-composer");
-
-      function renderComposer() {
-        composerBox.innerHTML =
-          '<div class="chat-input-wrap">' +
-          '<label style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);" for="task-message">本次购物需求</label>' +
-          '<input id="task-message" class="chat-input" type="text" value="' + esc(taskMessage) + '" readonly>' +
-          '<button type="button" class="chat-send" id="send-task">' + esc(CONTENT.recommend.send) + "</button>" +
-          "</div>" +
-          "<p class=\"chat-hint\">按 Enter 发送</p>";
-        document.getElementById("send-task").addEventListener("click", sendTask);
-        document.getElementById("task-message").addEventListener("keydown", (event) => {
-          if (event.key === "Enter") {
-            event.preventDefault();
-            sendTask();
-          }
+      const sendButton = document.getElementById("send-task");
+      if (sendButton) {
+        sendButton.addEventListener("click", () => {
+          const current = readState();
+          if (current.chat.sent) return;
+          updateState({ chat: { sent: true, replyShown: false, sentAt: Date.now() } });
+          renderRecommendation(false);
+          scheduleReply();
         });
       }
 
-      function sendTask() {
-        saveChatState({ step: "typing" });
-        renderMessages();
+      main.querySelectorAll(".product-radio").forEach((input) => {
+        input.addEventListener("change", () => {
+          if (!input.checked) return;
+          const choice = input.value;
+          updateState({ choice });
+          main.querySelectorAll(".selectable-product").forEach((card) => {
+            const active = card.dataset.choice === choice;
+            card.classList.toggle("selected", active);
+            const radio = card.querySelector(".product-radio");
+            if (radio) radio.checked = active;
+          });
+          const nextButton = document.getElementById("to-questionnaire");
+          if (nextButton) {
+            nextButton.disabled = false;
+            const label = nextButton.querySelector("span");
+            if (label) label.textContent = choiceButtonLabel(choice);
+          }
+        });
+      });
+
+      const nextButton = document.getElementById("to-questionnaire");
+      if (nextButton) {
+        nextButton.addEventListener("click", () => {
+          if (!readState().choice) return;
+          advanceTo(5);
+        });
       }
 
-      function renderMessages() {
-        const stateNow = getChatState();
-        if (stateNow.step === "typing") {
-          messagesBox.innerHTML =
-            '<div class="chat-row chat-row-user"><div class="chat-bubble chat-bubble-user">' +
-            esc(taskMessage) + "</div></div>" +
-            '<div class="chat-row chat-row-assistant"><div class="chat-bubble chat-bubble-assistant chat-typing">' +
-            '<span class="typing-dots" aria-hidden="true"><i></i><i></i><i></i></span>' +
-            esc(CONTENT.recommend.typing) + "</div></div>";
-          composerBox.innerHTML = "";
-          window.setTimeout(() => {
-            const current = getChatState();
-            if (current.step === "typing") {
-              saveChatState({ step: "reply" });
-              renderMessages();
-            }
-          }, 900);
-          return;
-        }
-        if (stateNow.step === "reply") {
-          const itemCards = goods.items
-            .map(
-              (item) =>
-                '<article class="product-card">' +
-                "<h2 class=\"product-name\">" + esc(item.name) + "</h2>" +
-                '<p class="product-desc">' + esc(item.description) + "</p>" +
-                "</article>"
-            )
-            .join("");
-          messagesBox.innerHTML =
-            '<div class="chat-row chat-row-user"><div class="chat-bubble chat-bubble-user">' +
-            esc(taskMessage) + "</div></div>" +
-            '<div class="chat-row chat-row-assistant"><div class="chat-bubble chat-bubble-assistant">' +
-            "<p>" + esc(CONTENT.recommend.opening[group.goods]) + "</p>" +
-            '<p class="chat-remind">' + esc(CONTENT.recommend.remind[group.remind]) + "</p>" +
-            '<div class="chat-product-grid">' + itemCards + "</div>" +
-            '<div class="chat-actions">' +
-            '<button type="button" class="btn-primary" id="to-questionnaire">' + esc(CONTENT.recommend.button) + "</button>" +
-            "</div></div></div>";
-          document.getElementById("to-questionnaire").addEventListener("click", () => go("questionnaire"));
-          window.setTimeout(() => {
-            messagesBox.lastElementChild?.scrollIntoView({ behavior: "smooth", block: "start" });
-          }, 80);
-          return;
-        }
-        renderComposer();
+      scheduleReply();
+      if (scrollToReply) {
+        window.setTimeout(() => {
+          document.getElementById("assistant-reply")?.scrollIntoView({ behavior: "smooth", block: "start" });
+        }, 60);
+      } else {
+        window.scrollTo(0, 0);
       }
-
-      renderMessages();
     }
 
-    function renderQuestionnaire(step) {
-      const group = getGroup();
-      if (!group) {
-        go("select");
-        return;
+    function presentedQuestionIds(blockOrder) {
+      return [
+        ...FIRST_BLOCK_IDS,
+        ...(blockOrder === "FR"
+          ? [...FIT_BLOCK_IDS, ...RISK_BLOCK_IDS]
+          : [...RISK_BLOCK_IDS, ...FIT_BLOCK_IDS]),
+        ...TRAILING_BLOCK_IDS
+      ];
+    }
+
+    function hasAnswer(answers, questionId) {
+      return Object.prototype.hasOwnProperty.call(answers, questionId) && answers[questionId] !== "";
+    }
+
+    function questionFieldHtml(question, displayNumber, answers) {
+      const legendId = "legend-" + question.id;
+      const legend =
+        '<legend class="question-legend" id="' + legendId + '">' +
+        '<span class="question-order-number">' + displayNumber + ".</span>" +
+        "<span>" + esc(question.text) + "</span></legend>";
+
+      let control = "";
+      if (question.type === "scale") {
+        const options = CONFIG.questionnaire.scale.map((option) => {
+          const checked = answers[question.id] === String(option.value) ? " checked" : "";
+          return (
+            '<label class="scale-option" for="' + question.id + "-" + option.value +
+            '" title="' + option.value + " " + esc(option.label) + '">' +
+            '<input id="' + question.id + "-" + option.value + '" type="radio" name="' + question.id +
+            '" value="' + option.value + '"' + checked + ' aria-label="' + option.value + " " + esc(option.label) + '">' +
+            "<span>" + option.value + "</span></label>"
+          );
+        }).join("");
+        control =
+          '<div class="scale-endpoints" aria-hidden="true"><span>1 ' + esc(CONFIG.questionnaire.scale[0].label) +
+          "</span><span>5 " + esc(CONFIG.questionnaire.scale[4].label) + "</span></div>" +
+          '<div class="scale-row" role="radiogroup" aria-labelledby="' + legendId + '">' + options + "</div>";
+      } else {
+        const options = question.options.map((option) => {
+          const checked = answers[question.id] === String(option.value) ? " checked" : "";
+          return (
+            '<label class="choice-option" for="' + question.id + "-" + option.value + '">' +
+            '<input id="' + question.id + "-" + option.value + '" type="radio" name="' + question.id +
+            '" value="' + option.value + '"' + checked + ">" +
+            '<span class="choice-dot" aria-hidden="true"></span><span>' + esc(option.label) + "</span></label>"
+          );
+        }).join("");
+        control = '<div class="choice-list" role="radiogroup" aria-labelledby="' + legendId + '">' + options + "</div>";
       }
+
+      return (
+        '<fieldset class="question-fieldset" data-question="' + question.id + '" tabindex="-1">' +
+        legend + control + "</fieldset>"
+      );
+    }
+
+    function renderQuestionnaire() {
+      const group = getGroup();
+      if (!group) { go("select"); return; }
+      const state = readState();
+      const order = state.blockOrder === "RF" ? "RF" : "FR";
+      const presented = presentedQuestionIds(order);
+      const answeredCount = presented.filter((id) => hasAnswer(state.answers, id)).length;
+      const questionsHtml = presented.map((id, index) => {
+        const question = QUESTION_BY_ID.get(id);
+        return question ? questionFieldHtml(question, index + 1, state.answers) : "";
+      }).join("");
       const main = document.getElementById("main");
       main.className = "study-main narrow";
-      const answers = getAnswers();
-      const sectionsHtml = CONTENT.questionnaire.sections
-        .map(
-          (section) =>
-            "<section>" +
-            '<h2 class="agent-subtitle">' + esc(section.heading) + "</h2>" +
-            section.questions
-              .map(
-                (q) =>
-                  '<fieldset class="question-fieldset" data-question="' + q.id + '" tabindex="-1">' +
-                  '<legend class="question-legend" id="legend-' + q.id + '">' + esc(q.text) + "</legend>" +
-                  '<div class="scale-row" role="radiogroup" aria-labelledby="legend-' + q.id + '">' +
-                  CONTENT.questionnaire.scale
-                    .map(
-                      (option) =>
-                        '<label class="scale-option" for="' + q.id + "-" + option.value + '">' +
-                        '<input id="' + q.id + "-" + option.value + '" type="radio" name="' + q.id +
-                        '" value="' + option.value + '"' + (answers[q.id] === option.value ? " checked" : "") + ">" +
-                        "<span>" + option.value + "</span><small>" + esc(option.label) + "</small>" +
-                        "</label>"
-                    )
-                    .join("") +
-                  "</div></fieldset>"
-              )
-              .join("") +
-            "</section>"
-        )
-        .join("");
-
       main.innerHTML =
-        progressHtml("questionnaire") +
+        progressHtml(5) +
         '<section class="agent-panel">' +
-        '<p class="agent-text" style="margin-bottom:18px;">' + esc(CONTENT.questionnaire.instruction) + "</p>" +
-        sectionsHtml +
+        '<details class="questionnaire-guide" open><summary>评分说明</summary>' +
+        '<p class="agent-text">' + esc(CONFIG.questionnaire.instruction) + "</p></details>" +
+        '<div class="questionnaire-status"><span id="answered-count">已答 ' + answeredCount + " / " + ALL_QUESTION_IDS.length +
+        '</span><span>请完成全部题目后提交</span></div>' +
+        '<div class="questionnaire-list" id="questionnaire-list">' + questionsHtml + "</div>" +
         '<div id="form-error"></div>' +
-        '<div class="submit-row">' +
-        '<button type="button" class="btn-primary" id="submit-questionnaire">' + esc(CONTENT.questionnaire.submit) + "</button>" +
-        "</div></section>";
+        '<div class="questionnaire-submit-row"><button type="button" class="btn-primary" id="submit-questionnaire">' +
+        esc(CONFIG.questionnaire.submitButton) + "</button></div></section>";
 
-      main.querySelectorAll("input[type=radio]").forEach((input) => {
+      main.querySelectorAll('#questionnaire-list input[type="radio"]').forEach((input) => {
         input.addEventListener("change", () => {
-          const next = Object.assign({}, getAnswers(), { [input.name]: input.value });
-          saveAnswers(next);
+          const current = readState();
+          const answers = Object.assign({}, current.answers, { [input.name]: input.value });
+          updateState({ answers });
+          const fieldset = main.querySelector('[data-question="' + input.name + '"]');
+          if (fieldset) {
+            fieldset.classList.remove("has-error");
+            const err = fieldset.querySelector(".question-error");
+            if (err) err.remove();
+            const legend = fieldset.querySelector(".question-legend");
+            if (legend) legend.classList.remove("question-missing");
+          }
+          const errorBox = document.getElementById("form-error");
+          if (errorBox) errorBox.innerHTML = "";
+          const count = presented.filter((id) => hasAnswer(answers, id)).length;
+          const countNode = document.getElementById("answered-count");
+          if (countNode) countNode.textContent = "已答 " + count + " / " + ALL_QUESTION_IDS.length;
         });
       });
 
       document.getElementById("submit-questionnaire").addEventListener("click", () => {
-        const current = getAnswers();
-        const missing = CONTENT.questionnaire.sections
-          .flatMap((s) => s.questions)
-          .find((q) => !current[q.id]);
+        const current = readState();
         const errorBox = document.getElementById("form-error");
-        if (missing) {
-          const number = Number(missing.id.replace("q", ""));
-          errorBox.innerHTML = '<p class="form-error">请完成第 ' + number + " 题后再提交。</p>";
-          const field = main.querySelector('[data-question="' + missing.id + '"]');
-          const legend = main.querySelector("#legend-" + missing.id);
-          if (legend) legend.classList.add("question-missing");
-          field?.scrollIntoView({ behavior: "smooth", block: "center" });
-          field?.focus();
+        main.querySelectorAll(".question-fieldset").forEach((fieldset) => {
+          fieldset.classList.remove("has-error");
+          const err = fieldset.querySelector(".question-error");
+          if (err) err.remove();
+          const legend = fieldset.querySelector(".question-legend");
+          if (legend) legend.classList.remove("question-missing");
+        });
+        errorBox.innerHTML = "";
+
+        const missingIndex = presented.findIndex((id) => !hasAnswer(current.answers, id));
+        if (missingIndex >= 0) {
+          const missingId = presented[missingIndex];
+          const fieldset = main.querySelector('[data-question="' + missingId + '"]');
+          if (fieldset) {
+            fieldset.classList.add("has-error");
+            const legend = fieldset.querySelector(".question-legend");
+            if (legend) legend.classList.add("question-missing");
+            const note = document.createElement("p");
+            note.className = "question-error";
+            note.textContent = "此题尚未作答。";
+            fieldset.appendChild(note);
+            errorBox.innerHTML = '<p class="form-error">请完成第 ' + (missingIndex + 1) + " 题后再提交。</p>";
+            fieldset.scrollIntoView({ behavior: "smooth", block: "center" });
+            fieldset.focus();
+          }
           return;
         }
-        errorBox.innerHTML = "";
-        setDone(true);
+
+        updateState({ done: true });
         go("done");
       });
-    }
-
-    function render(step) {
-      renderHeader(step);
-      renderDemoTop(step);
-      if (step === "select" || step === "") {
-        renderSelect(step);
-      } else if (step === "consent" || step === "start") {
-        renderStart(step);
-      } else if (step === "history") {
-        renderHistory(step);
-      } else if (step === "permission") {
-        renderPermission(step);
-      } else if (step === "task") {
-        renderTask(step);
-      } else if (step === "recommendation") {
-        renderRecommendation(step);
-      } else if (step === "questionnaire") {
-        renderQuestionnaire(step);
-      } else if (step === "done") {
-        renderDone(step);
-      } else if (step === "exited") {
-        renderExited(step);
-      } else {
-        go("select");
-        return;
-      }
       window.scrollTo(0, 0);
     }
 
-    window.addEventListener("hashchange", () => render(getRoute()));
-    window.addEventListener("beforeunload", (event) => {
-      const step = getRoute();
-      if (
-        ["consent", "history", "permission", "task", "recommendation", "questionnaire"].includes(step) &&
-        getGroup()
-      ) {
-        event.preventDefault();
-        event.returnValue = "";
-      }
-    });
+    function renderDone() {
+      const state = readState();
+      if (!state.done) { go("select"); return; }
+      const main = document.getElementById("main");
+      main.className = "study-main narrow";
+      main.innerHTML =
+        progressHtml(5, true) +
+        '<section class="agent-panel done-panel">' +
+        doneSvg() +
+        '<h1 class="agent-title">' + esc(CONFIG.end.title) + "</h1>" +
+        '<p class="agent-text">' + esc(CONFIG.end.text) + "</p>" +
+        '<div class="demo-note">本页是静态演示的模拟完成页。正式版会写入 PostgreSQL，并在研究后台生成统计与 CSV 导出；这里不产生任何研究记录。</div>' +
+        "</section>";
+      window.scrollTo(0, 0);
+    }
 
-    render(getRoute());
+    function renderExited() {
+      const main = document.getElementById("main");
+      main.className = "study-main narrow";
+      main.innerHTML =
+        '<section class="agent-panel">' +
+        '<h1 class="agent-title">' + esc(CONFIG.exit.title) + "</h1>" +
+        '<p class="agent-text">' + esc(CONFIG.exit.text) + "</p>" +
+        '<div class="consent-actions"><button type="button" class="btn-primary" id="restart-demo">返回演示入口</button></div>' +
+        "</section>";
+      document.getElementById("restart-demo").addEventListener("click", () => go("select"));
+      window.scrollTo(0, 0);
+    }
+
+    function render() {
+      clearReplyTimer();
+      const route = getRoute();
+      renderHeader(route);
+      renderDemoTop();
+
+      if (route === "select") {
+        renderSelect();
+        return;
+      }
+      if (route === "exited") {
+        renderExited();
+        return;
+      }
+      if (route === "done") {
+        renderDone();
+        return;
+      }
+
+      const state = readState();
+      if (!getGroup()) {
+        go("select");
+        return;
+      }
+      if (state.done) {
+        go("done");
+        return;
+      }
+      const index = Object.prototype.hasOwnProperty.call(ROUTE_INDEX, route) ? ROUTE_INDEX[route] : -1;
+      if (index < 0) {
+        go(routeForIndex(Math.min(state.furthest, 5)));
+        return;
+      }
+      if (!canAccessRoute(route, state)) {
+        go(routeForIndex(Math.min(state.furthest, 5)));
+        return;
+      }
+
+      if (route === "start" || route === "consent") renderStart();
+      else if (route === "history") renderHistory();
+      else if (route === "permission") renderPermission();
+      else if (route === "task") renderTask();
+      else if (route === "recommendation") renderRecommendation(false);
+      else if (route === "questionnaire") renderQuestionnaire();
+    }
+
+    window.addEventListener("hashchange", render);
+    if (!window.location.hash) {
+      window.history.replaceState(null, "", "#/select");
+    }
+    render();
   </script>
 </body>
 </html>

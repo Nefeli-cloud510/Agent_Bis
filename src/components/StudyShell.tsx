@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
-import { Bot, ShieldCheck } from "lucide-react";
+import { Bot, FlaskConical, ShieldCheck } from "lucide-react";
+import type { StudyMode } from "@/config/content";
 import type { ActivityPage } from "@/lib/study-events";
 import ActivityTracker from "./ActivityTracker";
 import ExitButton from "./ExitButton";
@@ -16,6 +17,7 @@ export default function StudyShell({
   children,
   showExit = true,
   narrow = false,
+  mode,
 }: {
   steps: readonly StudyStepLabel[];
   activeStep: string;
@@ -23,6 +25,7 @@ export default function StudyShell({
   children: ReactNode;
   showExit?: boolean;
   narrow?: boolean;
+  mode?: StudyMode;
 }) {
   const activeIndex = Math.max(
     0,
@@ -36,9 +39,9 @@ export default function StudyShell({
           <span className="brand-mark" aria-hidden>
             <Bot size={18} />
           </span>
-          <a className="brand" href="/start">
+          <span className="brand">
             <span className="brand-caption">购物体验研究</span>
-          </a>
+          </span>
           <span className="hidden text-xs text-[var(--ink-soft)] sm:inline-flex sm:items-center sm:gap-1">
             <ShieldCheck size={14} aria-hidden />
             智能体商品推荐体验
@@ -46,6 +49,16 @@ export default function StudyShell({
         </div>
         {showExit ? <ExitButton /> : null}
       </header>
+
+      {mode === "demo" ? (
+        <div className="demo-strip">
+          <span className="inline-flex items-center gap-1.5">
+            <FlaskConical size={14} aria-hidden />
+            演示模式
+          </span>
+          <a href="/demo">切换演示组别</a>
+        </div>
+      ) : null}
 
       <main className={`study-main ${narrow ? "narrow" : ""}`}>
         <nav className="progress" aria-label="实验进度">

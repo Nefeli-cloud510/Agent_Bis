@@ -1,11 +1,13 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import {
+  ALL_QUESTION_IDS,
   MATERIAL_VERSION,
   PUBLIC_PAGES,
   QUESTIONNAIRE_VERSION,
 } from "@/config/content";
 import { getPool } from "@/lib/db";
+import { getGroupAssignment, groupToDbCodes } from "@/lib/group";
 import { computeQualityFlags, computeSubmissionFields } from "@/lib/quality";
 import {
   SESSION_COOKIE,
@@ -14,9 +16,7 @@ import {
 import { currentStep, pageForStep } from "@/lib/study-guard";
 import { submitBodySchema } from "@/lib/validation";
 
-const QUESTION_COLUMNS = Array.from({ length: 15 }, (_, index) =>
-  `q${String(index + 1).padStart(2, "0")}`
-);
+const QUESTION_COLUMNS = ALL_QUESTION_IDS;
 
 function isUniqueViolation(error: unknown): boolean {
   return (
@@ -39,6 +39,22 @@ export async function POST(request: Request) {
 
   if (session.current_step === "done" || session.submitted_at) {
     return NextResponse.json({ ok: true, nextUrl: PUBLIC_PAGES.done });
+  }
+  if (session.mode === "demo") {
+    return NextResponse.json(
+      { ok: false, error: "演示模式使用模拟提交，不写入研究数据库。" },
+      { status: 400 }
+    );
+  }
+  if (session.mode === "legacy" || !session.block_order || !session.participant_id) {
+    return NextResponse.json(
+      {
+        ok: false,
+        error: "当前会话来自旧版材料，请重新进入新版实验。",
+        currentUrl: PUBLIC_PAGES.consent,
+      },
+      { status: 409 }
+    );
   }
   if (session.current_step !== "questionnaire") {
     return NextResponse.json(
@@ -64,13 +80,44 @@ export async function POST(request: Request) {
   const validation = submitBodySchema.safeParse(parsed);
   if (!validation.success) {
     return NextResponse.json(
-      { ok: false, error: "答案必须为 1 至 5 的整数，且 15 题全部提交。" },
+      {
+        ok: false,
+        error: "请检查 21 道题和所选商品，确认所有答案均有效后重试。",
+      },
       { status: 400 }
     );
   }
   const body = validation.data;
+  if (body.blockOrder !== session.block_order) {
+    return NextResponse.json(
+      {
+        ok: false,
+        error: "作答顺序与会话不一致，请刷新问卷后重试。",
+        currentUrl: PUBLIC_PAGES.questionnaire,
+      },
+      { status: 409 }
+    );
+  }
 
-  // flow-v2 起八组统一经过权限告知页。
+  const assignment = getGroupAssignment(session.assignment_group_id);
+  const codes = groupToDbCodes(session.assignment_group_id);
+  if (
+    session.remind !== codes.remind ||
+    session.scope !== codes.scope ||
+    session.goods !== codes.goods
+  ) {
+    return NextResponse.json(
+      { ok: false, error: "服务端分组配置不一致，已阻止提交。" },
+      { status: 500 }
+    );
+  }
+  if (assignment.remind !== session.remind) {
+    return NextResponse.json(
+      { ok: false, error: "服务端分组配置不一致，已阻止提交。" },
+      { status: 500 }
+    );
+  }
+
   const permissionPageShown = true;
   const submissionTimings = computeSubmissionFields(
     body.timings,
@@ -83,55 +130,90 @@ export async function POST(request: Request) {
     permissionActiveMs: submissionTimings.permission_active_ms,
     timingsProvided: body.timings !== undefined,
   });
+  const durationSeconds = Math.round(submissionTimings.total_active_ms / 1000);
+
+  const insertColumns = [
+    "participant_id",
+    "session_id",
+    "group_id",
+    "remind",
+    "scope",
+    "goods",
+    "permission_page_shown",
+    "material_version",
+    "questionnaire_version",
+    "collection_phase",
+    "mode",
+    "choice",
+    "block_order",
+    "status",
+    "started_at",
+    "total_active_ms",
+    "duration_s",
+    "consent_active_ms",
+    "history_active_ms",
+    "permission_active_ms",
+    "task_active_ms",
+    "recommendation_active_ms",
+    "questionnaire_active_ms",
+    "page_visits",
+    "quality_flags",
+    ...QUESTION_COLUMNS,
+  ];
+  const params: unknown[] = [
+    session.participant_id,
+    session.id,
+    session.assignment_group_id,
+    session.remind,
+    session.scope,
+    session.goods,
+    permissionPageShown,
+    MATERIAL_VERSION,
+    QUESTIONNAIRE_VERSION,
+    session.collection_phase,
+    session.mode,
+    body.choice,
+    session.block_order,
+    "complete",
+    session.started_at ?? new Date(),
+    submissionTimings.total_active_ms,
+    durationSeconds,
+    submissionTimings.consent_active_ms,
+    submissionTimings.history_active_ms,
+    submissionTimings.permission_active_ms,
+    submissionTimings.task_active_ms,
+    submissionTimings.recommendation_active_ms,
+    submissionTimings.questionnaire_active_ms,
+    JSON.stringify(body.pageVisits ?? []),
+    JSON.stringify(qualityFlags),
+    ...QUESTION_COLUMNS.map((column) => body.answers[column]),
+  ];
 
   const client = await getPool().connect();
   try {
     await client.query("BEGIN");
     const existing = await client.query(
-      "SELECT id FROM submissions WHERE session_id = $1",
-      [session.id]
+      "SELECT id FROM submissions WHERE session_id = $1 OR participant_id = $2 LIMIT 1",
+      [session.id, session.participant_id]
     );
     if (existing.rowCount && existing.rowCount > 0) {
+      await client.query(
+        `UPDATE participant_sessions
+         SET current_step = 'done',
+             submitted_at = COALESCE(submitted_at, now()),
+             updated_at = now()
+         WHERE id = $1`,
+        [session.id]
+      );
       await client.query("COMMIT");
       return NextResponse.json({ ok: true, nextUrl: PUBLIC_PAGES.done });
     }
 
-    const params: unknown[] = [
-      `P-${session.id}`,
-      session.id,
-      session.assignment_group_id,
-      session.remind,
-      session.scope,
-      session.goods,
-      permissionPageShown,
-      MATERIAL_VERSION,
-      QUESTIONNAIRE_VERSION,
-      session.collection_phase,
-      submissionTimings.total_active_ms,
-      submissionTimings.consent_active_ms,
-      submissionTimings.history_active_ms,
-      submissionTimings.permission_active_ms,
-      submissionTimings.task_active_ms,
-      submissionTimings.recommendation_active_ms,
-      submissionTimings.questionnaire_active_ms,
-      JSON.stringify(body.pageVisits ?? []),
-      JSON.stringify(qualityFlags),
-      ...QUESTION_COLUMNS.map((column) => body.answers[column]),
-    ];
-
+    const placeholders = insertColumns.map((_, index) => `$${index + 1}`);
     const inserted = await client.query(
-      `INSERT INTO submissions (
-        participant_id, session_id, group_id, remind, scope, goods,
-        permission_page_shown, material_version, questionnaire_version,
-        collection_phase, total_active_ms, consent_active_ms, history_active_ms,
-        permission_active_ms, task_active_ms, recommendation_active_ms,
-        questionnaire_active_ms, page_visits, quality_flags,
-        ${QUESTION_COLUMNS.join(", ")}
-      ) VALUES (
-        $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16,
-        $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30,
-        $31, $32, $33, $34
-      ) RETURNING id`,
+      `INSERT INTO submissions (${insertColumns.join(", ")})
+       VALUES (${placeholders.join(", ")})
+       RETURNING id`,
       params
     );
 

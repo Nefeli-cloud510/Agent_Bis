@@ -9,7 +9,11 @@ import {
 import AdminShell from "@/components/AdminShell";
 import {
   ALL_QUESTION_IDS,
-  QUESTIONNAIRE_CONTENT,
+  LEGACY_QUESTIONNAIRE_15,
+  QUESTION_BY_ID,
+  QUESTIONNAIRE_VERSION,
+  type GoodsKey,
+  type ScopeKey,
 } from "@/config/content";
 import { getSampleById } from "@/lib/admin-data";
 import { requireAdmin } from "@/lib/admin-guard";
@@ -18,12 +22,22 @@ export const instant = false;
 
 type SampleParams = Promise<{ id: string }>;
 
-const QUESTION_TEXT = new Map<string, string>();
-for (const section of QUESTIONNAIRE_CONTENT.sections) {
-  for (const question of section.questions) {
-    QUESTION_TEXT.set(question.id, question.text);
-  }
-}
+const PAGE_LABELS: Record<string, string> = {
+  consent: "知情同意",
+  history: "模拟聊天记录",
+  permission: "访问权限",
+  task: "购买任务",
+  recommendation: "购物助手推荐",
+  questionnaire: "问卷",
+  done: "结束页",
+};
+
+const MODE_LABELS: Record<string, string> = {
+  test: "测试（test）",
+  pilot: "预试（pilot）",
+  formal: "正式（formal）",
+  legacy: "旧版（legacy）",
+};
 
 export default async function SampleDetailPage({
   params,
@@ -36,6 +50,22 @@ export default async function SampleDetailPage({
   if (!sample) notFound();
 
   const permissionShown = Boolean(sample.permission_page_shown);
+  const isNewQuestionnaire = sample.questionnaire_version === QUESTIONNAIRE_VERSION;
+  const questionList = isNewQuestionnaire
+    ? ALL_QUESTION_IDS.map((questionId) => {
+        const question = QUESTION_BY_ID.get(questionId);
+        return {
+          id: questionId,
+          text: question?.text ?? questionId,
+        };
+      })
+    : LEGACY_QUESTIONNAIRE_15.map((question) => ({
+        id: question.id,
+        text: question.text,
+      }));
+  const scopeLabel: ScopeKey =
+    Number(sample.scope) === 1 ? "recent" : "all";
+  const goodsLabel: GoodsKey = Number(sample.goods) === 1 ? "laptop" : "bag";
 
   return (
     <AdminShell username={username}>
@@ -47,19 +77,37 @@ export default async function SampleDetailPage({
       <section className="admin-card">
         <h1 className="admin-title">样本详情</h1>
         <div className="detail-grid">
-          <DetailItem label="参与编号" value={String(sample.participant_id ?? "")} />
-          <DetailItem label="组别" value={`组 ${String(sample.group_id)}`} />
+          <DetailItem label="匿名编号" value={String(sample.participant_id ?? "")} />
           <DetailItem
-            label="实验参数"
-            value={`remind=${sample.remind} · scope=${sample.scope} · goods=${sample.goods}`}
+            label="数据模式"
+            value={MODE_LABELS[String(sample.mode)] ?? String(sample.mode ?? "")}
+          />
+          <DetailItem label="组别" value={`G${String(sample.group_id)}`} />
+          <DetailItem
+            label="实验条件"
+            value={`remind=${sample.remind}（${Number(sample.remind) === 1 ? "有提醒" : "无提醒"}） · scope=${scopeLabel} · goods=${goodsLabel}`}
           />
           <DetailItem
-            label="权限告知页"
+            label="最后选择"
+            value={sample.choice ? `${String(sample.choice)} 款` : "—（旧版记录）"}
+          />
+          <DetailItem
+            label="题组顺序"
+            value={
+              sample.block_order === "FR"
+                ? "FR（契合度 Q06–Q08 在前）"
+                : sample.block_order === "RF"
+                  ? "RF（风险 Q09–Q11 在前）"
+                  : "—（旧版记录）"
+            }
+          />
+          <DetailItem
+            label="访问权限页"
             value={permissionShown ? "已显示" : "未显示（flow-v1 历史记录）"}
           />
           <DetailItem
-            label="收集阶段"
-            value={String(sample.collection_phase ?? "")}
+            label="收集阶段 / 状态"
+            value={`${String(sample.collection_phase ?? "")} / ${String(sample.status ?? "")}`}
           />
           <DetailItem
             label="材料 / 问卷版本"
@@ -68,44 +116,57 @@ export default async function SampleDetailPage({
             )}`}
           />
           <DetailItem
-            label="提交时间"
-            value={formatDateTime(sample.submitted_at as string | null)}
+            label="开始时间"
+            value={formatDateTime(sample.started_at)}
           />
           <DetailItem
-            label="总活动时长"
-            value={formatMs(sample.total_active_ms)}
+            label="提交时间"
+            value={formatDateTime(sample.submitted_at)}
+          />
+          <DetailItem
+            label="用时"
+            value={
+              sample.duration_s !== null && sample.duration_s !== undefined
+                ? `${sample.duration_s} 秒`
+                : formatMs(sample.total_active_ms)
+            }
           />
         </div>
+        {!isNewQuestionnaire ? (
+          <p className="admin-note">
+            该记录来自旧版 15 题问卷。系统保持原始版本与原字段，不把旧题号解释为新版 21 题，也不回填 choice、block_order 或 q16–q21。
+          </p>
+        ) : null}
       </section>
 
       <section className="admin-card">
         <h2 className="admin-subtitle">
           <CheckCircle2 size={18} aria-hidden />
-          15 题原始回答
+          {isNewQuestionnaire ? "21 题原始回答" : "15 题原始回答（旧版）"}
         </h2>
-        <table className="data-table">
-          <thead>
-            <tr>
-              <th>题号</th>
-              <th>题目原文</th>
-              <th>回答</th>
-            </tr>
-          </thead>
-          <tbody>
-            {ALL_QUESTION_IDS.map((questionId) => {
-              const value = sample[questionId];
-              return (
-                <tr key={questionId}>
-                  <td>{questionId.toUpperCase()}</td>
-                  <td className="question-text">
-                    {QUESTION_TEXT.get(questionId) ?? questionId}
-                  </td>
-                  <td>{typeof value === "number" ? value : "—"}</td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+        <div className="table-scroll">
+          <table className="data-table question-table">
+            <thead>
+              <tr>
+                <th>固定题号</th>
+                <th>题目原文</th>
+                <th>原始回答</th>
+              </tr>
+            </thead>
+            <tbody>
+              {questionList.map((question) => {
+                const value = sample[question.id];
+                return (
+                  <tr key={question.id}>
+                    <td>{question.id.toUpperCase()}</td>
+                    <td className="question-text">{question.text}</td>
+                    <td>{formatAnswer(question.id, value, isNewQuestionnaire)}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
       </section>
 
       <section className="admin-card">
@@ -137,11 +198,11 @@ export default async function SampleDetailPage({
             value={formatMs(sample.consent_active_ms)}
           />
           <DetailItem
-            label="历史记录"
+            label="模拟聊天记录"
             value={formatMs(sample.history_active_ms)}
           />
           <DetailItem
-            label="权限告知"
+            label="访问权限"
             value={
               permissionShown
                 ? formatMs(sample.permission_active_ms)
@@ -150,52 +211,76 @@ export default async function SampleDetailPage({
           />
           <DetailItem label="购买任务" value={formatMs(sample.task_active_ms)} />
           <DetailItem
-            label="推荐结果"
+            label="购物助手推荐"
             value={formatMs(sample.recommendation_active_ms)}
           />
           <DetailItem
             label="问卷"
             value={formatMs(sample.questionnaire_active_ms)}
           />
+          <DetailItem
+            label="总活动时长"
+            value={formatMs(sample.total_active_ms)}
+          />
         </div>
+        <p className="admin-note">
+          活动时长只累计页面可见且处于活动状态的时间；隐藏标签页会暂停累计，不等同于认真阅读时长。
+        </p>
       </section>
 
       <section className="admin-card">
         <h2 className="admin-subtitle">页面访问记录</h2>
         {Array.isArray(sample.page_visits) && sample.page_visits.length > 0 ? (
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th>顺序</th>
-                <th>页面</th>
-                <th>进入时间</th>
-                <th>离开时间</th>
-                <th>活动时长</th>
-              </tr>
-            </thead>
-            <tbody>
-              {sample.page_visits.map(
-                (visit: Record<string, unknown>, index: number) => (
-                  <tr key={`${visit.page}-${index}`}>
-                    <td>{index + 1}</td>
-                    <td>{String(visit.page ?? "")}</td>
-                    <td>{String(visit.enteredAt ?? "—")}</td>
-                    <td>{String(visit.leftAt ?? "—")}</td>
-                    <td>{formatMs(visit.activeMs)}</td>
-                  </tr>
-                )
-              )}
-            </tbody>
-          </table>
+          <div className="table-scroll">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>顺序</th>
+                  <th>页面</th>
+                  <th>进入时间</th>
+                  <th>离开时间</th>
+                  <th>活动时长</th>
+                </tr>
+              </thead>
+              <tbody>
+                {sample.page_visits.map(
+                  (visit: Record<string, unknown>, index: number) => (
+                    <tr key={`${String(visit.page)}-${index}`}>
+                      <td>{index + 1}</td>
+                      <td>
+                        {PAGE_LABELS[String(visit.page)] ?? String(visit.page ?? "")}
+                      </td>
+                      <td>{String(visit.enteredAt ?? "—")}</td>
+                      <td>{String(visit.leftAt ?? "—")}</td>
+                      <td>{formatMs(visit.activeMs)}</td>
+                    </tr>
+                  )
+                )}
+              </tbody>
+            </table>
+          </div>
         ) : (
           <p className="value-muted">该样本没有保存页面访问记录。</p>
         )}
-        <p className="admin-note">
-          活动时长仅累计页面可见且窗口聚焦的时间；隐藏标签页或失焦时暂停，不等同于认真阅读时长。
-        </p>
       </section>
     </AdminShell>
   );
+}
+
+function formatAnswer(
+  questionId: string,
+  value: unknown,
+  isNewQuestionnaire: boolean
+): string {
+  if (value === null || value === undefined || value === "") return "—";
+  if (isNewQuestionnaire) {
+    const question = QUESTION_BY_ID.get(questionId);
+    if (question?.type === "single") {
+      const option = question.options.find((item) => item.value === Number(value));
+      return option ? `${option.label}（${option.value}）` : String(value);
+    }
+  }
+  return String(value);
 }
 
 function DetailItem({ label, value }: { label: string; value: string }) {

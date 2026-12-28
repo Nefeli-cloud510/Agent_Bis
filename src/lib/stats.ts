@@ -1,61 +1,90 @@
-import { ALL_QUESTION_IDS, QUESTIONNAIRE_CONTENT } from "@/config/content";
+import {
+  QUESTIONNAIRE_CONTENT,
+  type QuestionnaireQuestion,
+} from "@/config/content";
 
 export type QuestionStat = {
   questionId: string;
   text: string;
+  type: QuestionnaireQuestion["type"];
+  options: Array<{ value: number; label: string }>;
   total: number;
   valid: number;
   missing: number;
-  counts: Record<1 | 2 | 3 | 4 | 5, number>;
+  counts: Record<number, number>;
   mean: number | null;
   stddev: number | null;
+  distributionText: string;
 };
 
-const QUESTION_TEXT = new Map<string, string>();
-for (const section of QUESTIONNAIRE_CONTENT.sections) {
-  for (const question of section.questions) {
-    QUESTION_TEXT.set(question.id, question.text);
+function allowedCounts(question: QuestionnaireQuestion): Record<number, number> {
+  if (question.type === "scale") {
+    return { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
   }
+  return Object.fromEntries(
+    question.options.map((option) => [option.value, 0])
+  ) as Record<number, number>;
+}
+
+function formatDistribution(
+  question: QuestionnaireQuestion,
+  counts: Record<number, number>
+): string {
+  if (question.type === "scale") {
+    return [1, 2, 3, 4, 5]
+      .map((value) => `${value}：${counts[value] ?? 0}`)
+      .join("；");
+  }
+  return question.options
+    .map((option) => `${option.label}(${option.value})：${counts[option.value] ?? 0}`)
+    .join("；");
 }
 
 export function computeQuestionStats(
   rows: Array<Record<string, unknown>>
 ): QuestionStat[] {
-  return ALL_QUESTION_IDS.map((questionId) => {
+  return QUESTIONNAIRE_CONTENT.questions.map((question) => {
     const values: number[] = [];
-    const counts: Record<1 | 2 | 3 | 4 | 5, number> = {
-      1: 0,
-      2: 0,
-      3: 0,
-      4: 0,
-      5: 0,
-    };
+    const counts = allowedCounts(question);
     for (const row of rows) {
-      const value = row[questionId];
-      if (typeof value === "number") {
+      const value = row[question.id];
+      if (
+        typeof value === "number" &&
+        Object.prototype.hasOwnProperty.call(counts, value)
+      ) {
         values.push(value);
-        const typed = value as 1 | 2 | 3 | 4 | 5;
-        if (typed >= 1 && typed <= 5) counts[typed] += 1;
+        counts[value] += 1;
       }
     }
     const total = rows.length;
     const valid = values.length;
     const missing = total - valid;
-    const meanRow = valid > 0 ? values.reduce((a, b) => a + b, 0) / valid : null;
-    const variance =
-      valid > 0
-        ? values.reduce((sum, value) => sum + (value - meanRow!) ** 2, 0) /
-          Math.max(valid - 1, 1)
+    const scaleValues =
+      question.type === "scale"
+        ? values.filter((value) => value >= 1 && value <= 5)
+        : [];
+    const mean =
+      question.type === "scale" && scaleValues.length > 0
+        ? scaleValues.reduce((sum, value) => sum + value, 0) / scaleValues.length
         : null;
+    const variance =
+      question.type === "scale" && mean !== null
+        ? scaleValues.reduce((sum, value) => sum + (value - mean) ** 2, 0) /
+          Math.max(scaleValues.length - 1, 1)
+        : null;
+
     return {
-      questionId,
-      text: QUESTION_TEXT.get(questionId) ?? questionId,
+      questionId: question.id,
+      text: question.text,
+      type: question.type,
+      options: question.type === "single" ? question.options : [],
       total,
       valid,
       missing,
       counts,
-      mean: meanRow == null ? null : Number(meanRow.toFixed(3)),
+      mean: mean == null ? null : Number(mean.toFixed(3)),
       stddev: variance == null ? null : Number(Math.sqrt(variance).toFixed(3)),
+      distributionText: formatDistribution(question, counts),
     };
   });
 }

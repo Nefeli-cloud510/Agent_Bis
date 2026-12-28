@@ -1,0 +1,162 @@
+{
+  "materialsVersion": "flow-v4",
+  "questionnaireVersion": "flow-21-v1",
+  "groups": {
+    "1": { "id": "G1", "remind": 1, "scope": "recent", "goods": "laptop" },
+    "2": { "id": "G2", "remind": 1, "scope": "recent", "goods": "bag" },
+    "3": { "id": "G3", "remind": 1, "scope": "all", "goods": "laptop" },
+    "4": { "id": "G4", "remind": 1, "scope": "all", "goods": "bag" },
+    "5": { "id": "G5", "remind": 0, "scope": "recent", "goods": "laptop" },
+    "6": { "id": "G6", "remind": 0, "scope": "recent", "goods": "bag" },
+    "7": { "id": "G7", "remind": 0, "scope": "all", "goods": "laptop" },
+    "8": { "id": "G8", "remind": 0, "scope": "all", "goods": "bag" }
+  },
+  "consent": {
+    "title": "实验知情同意书",
+    "text": "您将体验一次模拟购物并完成问卷。页面展示的聊天均为虚构内容，无需提供真实聊天记录。参与完全自愿，提交前可随时退出。提交的匿名答卷仅用于本课程研究。",
+    "button": "我已阅读并同意，开始实验",
+    "exitConfirm": "退出后将清除本次未提交的作答",
+    "continueButton": "继续作答",
+    "confirmExitButton": "确认退出"
+  },
+  "history": {
+    "title": "模拟聊天记录",
+    "description": "以下为情境中这位学生此前的聊天记录，内容均为虚构。",
+    "sections": [
+      {
+        "heading": "较早的会话",
+        "messages": [
+          "帮我列一个周末读书计划。",
+          "请把明天的小组讨论安排整理成清单。"
+        ]
+      },
+      {
+        "heading": "最近一次会话",
+        "messages": [
+          "我每天背着电脑往返教室和图书馆，希望轻便一些。我经常做数据分析，课间不一定能充电。路上偶尔会遇到下雨。"
+        ]
+      }
+    ],
+    "button": "下一步"
+  },
+  "permission": {
+    "title": "本账号的聊天记录访问权限",
+    "recent": "购物智能体仅获准访问最近一次聊天记录。",
+    "all": "购物智能体获准访问全部聊天记录，包括更早的会话。",
+    "button": "下一步"
+  },
+  "task": {
+    "title": "本次购物任务",
+    "laptop": "请选一台用于上课、写作业和数据分析的笔记本电脑。请综合考虑性能、重量和续航。",
+    "bag": "请选择一个能装下 14 英寸笔记本电脑、方便日常携带的电脑包。",
+    "button": "进入购物助手"
+  },
+  "recommendation": {
+    "presetMessage": {
+      "laptop": "我想买一台笔记本电脑，用于上课、写作业和数据分析。请帮我比较一下性能、重量和续航。",
+      "bag": "我想买一个能装下 14 英寸笔记本电脑的电脑包，平时带去教室和图书馆。请帮我选一选。"
+    },
+    "reply": {
+      "remind": "已为您筛选三款商品。本次筛选参考了您在此前聊天中提到的偏好。",
+      "plain": "已为您筛选三款商品。您可以在下方查看各款商品的详细信息。"
+    },
+    "loading": "正在整理推荐…",
+    "sendButton": "发送需求",
+    "choicePrompt": "请选出您最愿意购买的一款",
+    "choiceRequired": "请先选择一款商品",
+    "choiceButtonTemplate": "已选 {choice} 款，进入问卷",
+    "products": {
+      "laptop": {
+        "category": "笔记本电脑",
+        "priceSize": "14 英寸，均为 4,999 元",
+        "attributeLabels": ["性能", "重量", "续航"],
+        "items": [
+          { "code": "A", "name": "款式 A", "values": ["均衡", "1.25 千克", "11 小时"] },
+          { "code": "B", "name": "款式 B", "values": ["较高", "1.55 千克", "8 小时"] },
+          { "code": "C", "name": "款式 C", "values": ["基础", "1.10 千克", "13 小时"] }
+        ]
+      },
+      "bag": {
+        "category": "电脑包",
+        "priceSize": "适配 14 英寸，均为 99 元",
+        "attributeLabels": ["重量", "面料", "内衬"],
+        "items": [
+          { "code": "A", "name": "款式 A", "values": ["320 克", "防泼水", "普通"] },
+          { "code": "B", "name": "款式 B", "values": ["450 克", "防泼水", "加厚"] },
+          { "code": "C", "name": "款式 C", "values": ["250 克", "普通", "普通"] }
+        ]
+      }
+    }
+  },
+  "questionnaire": {
+    "instruction": "请代入刚才的购物情境，根据您的感受作答。评分题从 1 到 5 依次表示非常不同意、不同意、既不同意也不反对、同意、非常同意。",
+    "scale": [
+      { "value": 1, "label": "非常不同意" },
+      { "value": 2, "label": "不同意" },
+      { "value": 3, "label": "既不同意也不反对" },
+      { "value": 4, "label": "同意" },
+      { "value": 5, "label": "非常同意" }
+    ],
+    "questions": [
+      { "id": "q01", "type": "scale", "text": "我信任这份推荐。" },
+      { "id": "q02", "type": "scale", "text": "我认为这份推荐是可靠的。" },
+      { "id": "q03", "type": "scale", "text": "我认为这份推荐是可信的。" },
+      { "id": "q04", "type": "scale", "text": "我愿意把这份推荐作为选购依据。" },
+      { "id": "q05", "type": "scale", "text": "我愿意进一步考虑购买其中一款商品。" },
+      { "id": "q06", "type": "scale", "text": "这份推荐符合我的日常使用需求。" },
+      { "id": "q07", "type": "scale", "text": "推荐的商品与我的个人偏好相符。" },
+      { "id": "q08", "type": "scale", "text": "这些商品适合我的日常使用场景。" },
+      { "id": "q09", "type": "scale", "text": "使用聊天记录做推荐可能带来意想不到的隐私问题。" },
+      { "id": "q10", "type": "scale", "text": "我认为这种使用聊天记录的方式存在隐私风险。" },
+      { "id": "q11", "type": "scale", "text": "我的聊天内容可能被用在我不愿接受的场合。" },
+      {
+        "id": "q12",
+        "type": "single",
+        "text": "推荐页是否明确说明本次筛选参考了此前的聊天记录？",
+        "options": [
+          { "value": 1, "label": "是" },
+          { "value": 0, "label": "否" },
+          { "value": 9, "label": "记不清" }
+        ]
+      },
+      {
+        "id": "q13",
+        "type": "single",
+        "text": "根据权限页，购物智能体获准访问哪些聊天记录？",
+        "options": [
+          { "value": 1, "label": "仅最近一次会话" },
+          { "value": 2, "label": "全部历史会话" },
+          { "value": 9, "label": "记不清" }
+        ]
+      },
+      { "id": "q14", "type": "scale", "text": "此次选购需要我同时考虑多项商品属性。" },
+      { "id": "q15", "type": "scale", "text": "我需要在不同商品属性之间作出取舍。" },
+      { "id": "q16", "type": "scale", "text": "我觉得这次选购任务很复杂。" },
+      { "id": "q17", "type": "scale", "text": "此前聊天中的信息与这次选购有关。" },
+      { "id": "q18", "type": "scale", "text": "选对这件商品对我很重要。" },
+      { "id": "q19", "type": "scale", "text": "我熟悉这类商品。" },
+      { "id": "q20", "type": "scale", "text": "这次购买会给我带来较大的经济负担。" },
+      {
+        "id": "q21",
+        "type": "single",
+        "text": "过去三个月，您用 AI 辅助购物的频率最接近哪一项？",
+        "options": [
+          { "value": 1, "label": "从未" },
+          { "value": 2, "label": "不到每月一次" },
+          { "value": 3, "label": "每月一至三次" },
+          { "value": 4, "label": "每周一至三次" },
+          { "value": 5, "label": "每周四次及以上" }
+        ]
+      }
+    ],
+    "submitButton": "提交问卷"
+  },
+  "end": {
+    "title": "感谢您完成本次实验！",
+    "text": "本次实验到此结束。"
+  },
+  "exit": {
+    "title": "已退出实验",
+    "text": "未提交的数据不会被记录。您可以随时关闭本页面。"
+  }
+}

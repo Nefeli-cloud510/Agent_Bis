@@ -4,10 +4,12 @@ import { PUBLIC_PAGES, type PublicStep } from "@/config/content";
 import {
   SESSION_COOKIE,
   createParticipantSession,
+  defaultModeForPhase,
   findSessionByToken,
   updateSessionStep,
 } from "@/lib/session";
 import { pageForStep } from "@/lib/study-guard";
+import { consentBodySchema } from "@/lib/validation";
 
 const COOKIE_OPTIONS = {
   httpOnly: true,
@@ -35,35 +37,35 @@ export async function POST(request: Request) {
     }
   }
 
-  const body = (await request.json().catch(() => null)) as {
-    idempotencyKey?: unknown;
-  } | null;
-  const idempotencyKey =
-    typeof body?.idempotencyKey === "string" ? body.idempotencyKey.trim() : "";
-  if (idempotencyKey && (idempotencyKey.length < 8 || idempotencyKey.length > 80)) {
+  const parsed = consentBodySchema.safeParse(
+    await request.json().catch(() => null)
+  );
+  if (!parsed.success) {
     return NextResponse.json(
-      { ok: false, error: "请求标识无效，请刷新页面后重试。" },
+      { ok: false, error: "请求参数无效，请返回入口重试。" },
+      { status: 400 }
+    );
+  }
+
+  const mode = parsed.data.mode ?? defaultModeForPhase();
+  if ((mode === "test" || mode === "demo") && parsed.data.group === undefined) {
+    return NextResponse.json(
+      { ok: false, error: "请先选择演示或测试组别。" },
       { status: 400 }
     );
   }
 
   const created = await createParticipantSession({
-    idempotencyKey: idempotencyKey || undefined,
+    mode,
+    groupOverride:
+      mode === "test" || mode === "demo" ? parsed.data.group : undefined,
+    idempotencyKey: parsed.data.idempotencyKey,
   });
-  const nextStep =
-    created.row.current_step === "consent"
-      ? "history"
-      : (created.row.current_step as PublicStep);
-  if (created.row.current_step === "consent") {
-    await updateSessionStep(created.row.id, "history");
-  }
-  const target =
-    nextStep === "done"
-      ? PUBLIC_PAGES.done
-      : pageForStep(nextStep);
+  await updateSessionStep(created.row.id, "history");
+
   const response = NextResponse.json({
     ok: true,
-    nextUrl: target,
+    nextUrl: PUBLIC_PAGES.history,
   });
   response.cookies.set(SESSION_COOKIE, created.token, COOKIE_OPTIONS);
   return response;

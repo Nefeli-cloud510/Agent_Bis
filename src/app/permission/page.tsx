@@ -6,27 +6,30 @@ import {
   requireStep,
   stepsForSession,
 } from "@/lib/study-guard";
+import { getGroupAssignment } from "@/lib/group";
 
 export const instant = false;
 
 export default async function PermissionPage() {
   const session = await requireParticipantSession();
   requireStep(session, "permission");
-  const content = PERMISSION_CONTENT[session.scope as 1 | 2];
+  const assignment = getGroupAssignment(session.assignment_group_id);
+  const text = PERMISSION_CONTENT[assignment.scope];
 
   return (
     <StudyShell
       steps={stepsForSession()}
       activeStep="permission"
       activePage="permission"
+      mode={session.mode}
     >
       <section className="agent-panel permission-panel">
-        <h1 className="agent-title">{content.title}</h1>
-        <p className="agent-text">{content.text}</p>
+        <h1 className="agent-title">{PERMISSION_CONTENT.title}</h1>
+        <p className="agent-text">{text}</p>
         <div className="consent-actions">
           <AdvanceButton
             api="/api/advance"
-            label={content.button}
+            label={PERMISSION_CONTENT.button}
             fromStep="permission"
           />
         </div>

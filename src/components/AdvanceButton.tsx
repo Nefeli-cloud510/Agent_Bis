@@ -13,7 +13,10 @@ type Props = {
   api: "/api/consent" | "/api/advance";
   label: string;
   fullWidth?: boolean;
+  disabled?: boolean;
   fromStep?: string;
+  consentMode?: "demo" | "test" | "pilot" | "formal";
+  consentGroup?: number;
   onBeforeAdvance?: () => void;
 };
 
@@ -21,7 +24,10 @@ export default function AdvanceButton({
   api,
   label,
   fullWidth = true,
+  disabled = false,
   fromStep,
+  consentMode,
+  consentGroup,
   onBeforeAdvance,
 }: Props) {
   const router = useRouter();
@@ -34,7 +40,7 @@ export default function AdvanceButton({
     setError(null);
     onBeforeAdvance?.();
     flushActivityNow();
-    const body: { fromStep?: string; idempotencyKey?: string } = { fromStep };
+    let body: Record<string, unknown> = { fromStep };
     if (api === "/api/consent") {
       let consentKey = getConsentKey();
       if (!consentKey) {
@@ -44,7 +50,14 @@ export default function AdvanceButton({
             : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
         persistConsentKey(consentKey);
       }
-      body.idempotencyKey = consentKey;
+      body = {
+        mode: consentMode,
+        group:
+          (consentMode === "test" || consentMode === "demo") && consentGroup
+            ? consentGroup
+            : undefined,
+        idempotencyKey: consentKey,
+      };
     }
     try {
       const response = await fetch(api, {
@@ -80,7 +93,7 @@ export default function AdvanceButton({
         type="button"
         className={`btn-primary ${fullWidth ? "w-full" : ""}`}
         onClick={advance}
-        disabled={pending}
+        disabled={pending || disabled}
       >
         <span>{label}</span>
         <ArrowRight size={18} aria-hidden />

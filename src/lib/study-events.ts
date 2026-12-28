@@ -1,6 +1,7 @@
 export const ACTIVITY_KEY = "ds_activity_v1";
 export const VISITS_KEY = "ds_page_visits_v1";
 export const ANSWERS_KEY = "ds_answers_v1";
+export const CHOICE_KEY = "ds_choice_v1";
 export const CONSENT_KEY = "ds_consent_key_v1";
 export const RECOMMENDATION_STATE_KEY = "ds_recommendation_state_v1";
 export const RECOMMENDATION_LOGS_KEY = "ds_recommendation_logs_v1";
@@ -87,12 +88,33 @@ export function saveAnswers(answers: Record<string, string>): void {
   writeStoredJson(ANSWERS_KEY, answers);
 }
 
+export function readChoice(): "A" | "B" | "C" | null {
+  if (!isBrowser()) return null;
+  try {
+    const value = sessionStorage.getItem(CHOICE_KEY);
+    return value === "A" || value === "B" || value === "C" ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveChoice(choice: "A" | "B" | "C" | null): void {
+  if (!isBrowser()) return;
+  try {
+    if (choice) sessionStorage.setItem(CHOICE_KEY, choice);
+    else sessionStorage.removeItem(CHOICE_KEY);
+  } catch {
+    // 存储不可用时不阻断实验流程
+  }
+}
+
 export function clearStudyStorage(): void {
   if (!isBrowser()) return;
   try {
     sessionStorage.removeItem(ACTIVITY_KEY);
     sessionStorage.removeItem(VISITS_KEY);
     sessionStorage.removeItem(ANSWERS_KEY);
+    sessionStorage.removeItem(CHOICE_KEY);
     sessionStorage.removeItem(CONSENT_KEY);
     sessionStorage.removeItem(RECOMMENDATION_STATE_KEY);
     sessionStorage.removeItem(RECOMMENDATION_LOGS_KEY);

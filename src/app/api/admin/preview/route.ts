@@ -32,6 +32,7 @@ export async function POST(request: Request) {
   }
 
   const created = await createParticipantSession({
+    mode: "test",
     groupOverride: groupId,
     phaseOverride: "dev",
   });

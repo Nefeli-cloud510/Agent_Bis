@@ -1,19 +1,25 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import { Bot, CornerDownLeft, Send } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Bot, Check, Send } from "lucide-react";
 import AdvanceButton from "@/components/AdvanceButton";
-import { RECOMMENDATION_CONTENT } from "@/config/content";
+import {
+  RECOMMENDATION_CONTENT,
+  type ChoiceCode,
+  type GoodsKey,
+} from "@/config/content";
 import {
   clearRecommendationLogs,
+  readChoice,
   readRecommendationLogs,
   readRecommendationState,
+  saveChoice,
   saveRecommendationLogs,
   saveRecommendationState,
 } from "@/lib/study-events";
 
 type Props = {
-  goods: 1 | 2;
+  goods: GoodsKey;
   remind: 0 | 1;
 };
 
@@ -36,14 +42,16 @@ export default function RecommendationChat({ goods, remind }: Props) {
     const persisted = readRecommendationState();
     return Boolean(persisted.taskSentAt && !persisted.replyShownAt);
   });
+  const [choice, setChoice] = useState<ChoiceCode | null>(() => readChoice());
   const sendingRef = useRef(false);
   const replyRef = useRef<HTMLDivElement | null>(null);
 
-  const content = RECOMMENDATION_CONTENT;
-  const taskMessage = content.userMessage[goods];
-  const assistantOpening = content.assistantOpening[goods];
-  const remindText = content.remindText[remind];
-  const items = useMemo(() => content.goods[goods].items, [content, goods]);
+  const productGroup = RECOMMENDATION_CONTENT.products[goods];
+  const presetMessage = RECOMMENDATION_CONTENT.presetMessage[goods];
+  const replyText =
+    remind === 1
+      ? RECOMMENDATION_CONTENT.reply.remind
+      : RECOMMENDATION_CONTENT.reply.plain;
 
   const appendReplyIfNeeded = () => {
     const entries = readRecommendationLogs();
@@ -63,24 +71,28 @@ export default function RecommendationChat({ goods, remind }: Props) {
       const timer = window.setTimeout(() => {
         appendReplyIfNeeded();
         const persisted = readRecommendationState();
-        const next = {
+        saveRecommendationState({
           taskSentAt: persisted.taskSentAt,
           replyShownAt: new Date().toISOString(),
-        };
-        saveRecommendationState(next);
+        });
         setTyping(false);
         setState({ sent: true, replyShown: true });
-        window.setTimeout(() => {
-          replyRef.current?.scrollIntoView({
-            behavior: "smooth",
-            block: "start",
-          });
-        }, 80);
       }, REPLY_DELAY_MS);
       return () => window.clearTimeout(timer);
     }
     return undefined;
   }, [state.replyShown, state.sent]);
+
+  useEffect(() => {
+    if (!state.replyShown) return undefined;
+    const timer = window.setTimeout(() => {
+      replyRef.current?.scrollIntoView({
+        behavior: "smooth",
+        block: "start",
+      });
+    }, 60);
+    return () => window.clearTimeout(timer);
+  }, [state.replyShown]);
 
   const sendTask = () => {
     if (sendingRef.current || state.sent || typing) return;
@@ -96,11 +108,9 @@ export default function RecommendationChat({ goods, remind }: Props) {
     setState({ sent: true, replyShown: false });
   };
 
-  const handleKeyDown = (event: React.KeyboardEvent) => {
-    if (event.key === "Enter") {
-      event.preventDefault();
-      sendTask();
-    }
+  const choose = (next: ChoiceCode) => {
+    setChoice(next);
+    saveChoice(next);
   };
 
   const logQuestionnaireStart = () => {
@@ -116,6 +126,10 @@ export default function RecommendationChat({ goods, remind }: Props) {
     }
   };
 
+  const nextButtonLabel = choice
+    ? RECOMMENDATION_CONTENT.choiceButtonTemplate.replace("{choice}", choice)
+    : RECOMMENDATION_CONTENT.choiceRequired;
+
   return (
     <section className="chat-panel" aria-label="购物助手对话">
       <div className="chat-head">
@@ -128,34 +142,70 @@ export default function RecommendationChat({ goods, remind }: Props) {
         </div>
       </div>
 
-      <div className="chat-messages">
+      <div className="chat-messages" aria-live="polite">
         {state.sent ? (
           <div className="chat-row chat-row-user">
-            <div className="chat-bubble chat-bubble-user">{taskMessage}</div>
+            <div className="chat-bubble chat-bubble-user">{presetMessage}</div>
           </div>
         ) : null}
 
         {state.replyShown ? (
           <div className="chat-row chat-row-assistant" ref={replyRef}>
             <div className="chat-bubble chat-bubble-assistant">
-              <p>{assistantOpening}</p>
-              <p className="chat-remind">{remindText}</p>
-              <div className="chat-product-grid">
-                {items.map((item) => (
-                  <article
-                    key={item.name}
-                    className="product-card chat-product-card"
-                  >
-                    <h2 className="product-name">{item.name}</h2>
-                    <p className="product-desc">{item.description}</p>
-                  </article>
-                ))}
+              <p className="assistant-reply-text">{replyText}</p>
+              <h2 className="product-choice-prompt" id="product-choice-prompt">
+                {RECOMMENDATION_CONTENT.choicePrompt}
+              </h2>
+              <div className="product-context">
+                <strong>{productGroup.category}</strong>
+                <span>{productGroup.priceSize}</span>
+              </div>
+              <div
+                className="chat-product-grid"
+                role="radiogroup"
+                aria-labelledby="product-choice-prompt"
+              >
+                {productGroup.items.map((item) => {
+                  const selected = choice === item.code;
+                  return (
+                    <label
+                      key={item.code}
+                      className={`product-card chat-product-card selectable-product ${
+                        selected ? "selected" : ""
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name="product-choice"
+                        value={item.code}
+                        checked={selected}
+                        onChange={() => choose(item.code)}
+                        className="product-radio"
+                      />
+                      <span className="product-card-head">
+                        <strong>{item.name}</strong>
+                        <span className="product-check" aria-hidden>
+                          <Check size={15} />
+                        </span>
+                      </span>
+                      <dl className="product-attrs">
+                        {item.values.map((value, index) => (
+                          <div className="product-attr-row" key={productGroup.attributeLabels[index]}>
+                            <dt>{productGroup.attributeLabels[index]}</dt>
+                            <dd>{value}</dd>
+                          </div>
+                        ))}
+                      </dl>
+                    </label>
+                  );
+                })}
               </div>
               <div className="chat-actions">
                 <AdvanceButton
                   api="/api/advance"
-                  label={content.button}
+                  label={nextButtonLabel}
                   fromStep="recommendation"
+                  disabled={!choice}
                   onBeforeAdvance={logQuestionnaireStart}
                 />
               </div>
@@ -169,7 +219,7 @@ export default function RecommendationChat({ goods, remind }: Props) {
                 <i />
                 <i />
               </span>
-              {content.typing}
+              {RECOMMENDATION_CONTENT.loading}
             </div>
           </div>
         ) : null}
@@ -177,32 +227,13 @@ export default function RecommendationChat({ goods, remind }: Props) {
 
       {!state.sent ? (
         <div className="chat-composer">
-          <div className="chat-input-wrap">
-            <label className="sr-only" htmlFor="task-message">
-              本次购物需求
-            </label>
-            <input
-              id="task-message"
-              className="chat-input"
-              type="text"
-              value={taskMessage}
-              readOnly
-              onKeyDown={handleKeyDown}
-            />
-            <button
-              type="button"
-              className="chat-send"
-              onClick={sendTask}
-              aria-label={content.sendButton}
-            >
-              <Send size={17} aria-hidden />
-              {content.sendButton}
-            </button>
+          <div className="preset-message-card" aria-label="预设购物需求">
+            <p>{presetMessage}</p>
           </div>
-          <p className="chat-hint">
-            <CornerDownLeft size={13} aria-hidden />
-            按 Enter 发送
-          </p>
+          <button type="button" className="btn-primary chat-send-demand" onClick={sendTask}>
+            <Send size={17} aria-hidden />
+            <span>{RECOMMENDATION_CONTENT.sendButton}</span>
+          </button>
         </div>
       ) : null}
     </section>

@@ -22,6 +22,7 @@ export default async function DonePage() {
       activePage="done"
       showExit={false}
       narrow
+      mode={session.mode}
     >
       <section className="agent-panel done-panel">
         <CheckCircle2 size={44} className="done-icon" aria-hidden />

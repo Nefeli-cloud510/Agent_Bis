@@ -1,66 +1,67 @@
 "use client";
 
-import { useSyncExternalStore, useState } from "react";
+import { useEffect, useState } from "react";
 import { Check, LoaderCircle } from "lucide-react";
 import {
   ALL_QUESTION_IDS,
+  QUESTION_BY_ID,
   QUESTIONNAIRE_CONTENT,
+  presentedQuestionIds,
+  type BlockOrder,
+  type StudyMode,
 } from "@/config/content";
 import {
   buildStudyPayload,
   clearStudyStorage,
   flushActivityNow,
   readAnswers,
+  readChoice,
   saveAnswers,
 } from "@/lib/study-events";
 
-const EMPTY_ANSWERS: Readonly<Record<string, string>> = Object.freeze({});
-const EMPTY_RECORD: Readonly<Record<string, string>> = EMPTY_ANSWERS;
-const answerListeners = new Set<() => void>();
-let cachedAnswers: Record<string, string> | null = null;
-
-function getAnswersSnapshot(): Readonly<Record<string, string>> {
-  if (typeof window === "undefined") return EMPTY_ANSWERS;
-  if (!cachedAnswers) cachedAnswers = readAnswers();
-  return cachedAnswers;
+function hasAnswer(answers: Record<string, string>, questionId: string): boolean {
+  return Object.prototype.hasOwnProperty.call(answers, questionId) &&
+    answers[questionId] !== "";
 }
 
-function getServerAnswersSnapshot(): Readonly<Record<string, string>> {
-  return EMPTY_RECORD;
-}
-
-function subscribeAnswers(listener: () => void): () => void {
-  answerListeners.add(listener);
-  return () => {
-    answerListeners.delete(listener);
-  };
-}
-
-function commitAnswers(next: Record<string, string>): void {
-  cachedAnswers = next;
-  saveAnswers(next);
-  for (const listener of answerListeners) listener();
-}
-
-export default function QuestionnaireForm() {
-  const answers = useSyncExternalStore(
-    subscribeAnswers,
-    getAnswersSnapshot,
-    getServerAnswersSnapshot
-  );
+export default function QuestionnaireForm({
+  mode,
+  blockOrder,
+}: {
+  mode: StudyMode;
+  blockOrder: BlockOrder;
+}) {
+  const [answers, setAnswers] = useState<Record<string, string>>({});
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [invalidQuestion, setInvalidQuestion] = useState<string | null>(null);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setAnswers(readAnswers()), 0);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  const presentedIds = presentedQuestionIds(blockOrder);
+  const questions = presentedIds
+    .map((id) => QUESTION_BY_ID.get(id))
+    .filter((question): question is NonNullable<typeof question> => Boolean(question));
+  const answeredCount = presentedIds.filter((id) => hasAnswer(answers, id)).length;
 
   const handleChange = (questionId: string, value: string) => {
-    commitAnswers({ ...answers, [questionId]: value });
+    const next = { ...answers, [questionId]: value };
+    setAnswers(next);
+    saveAnswers(next);
+    if (invalidQuestion === questionId) setInvalidQuestion(null);
+    if (error) setError(null);
   };
 
   const submit = async () => {
     if (pending) return;
-    const missing = ALL_QUESTION_IDS.find((questionId) => !answers[questionId]);
-    if (missing) {
-      const questionNumber = Number(missing.replace("q", ""));
-      setError(`请完成第 ${questionNumber} 题后再提交。`);
+    const missingIndex = presentedIds.findIndex((id) => !hasAnswer(answers, id));
+    if (missingIndex >= 0) {
+      const missing = presentedIds[missingIndex];
+      setInvalidQuestion(missing);
+      setError(`请完成第 ${missingIndex + 1} 题后再提交。`);
       const target = document.querySelector<HTMLElement>(
         `[data-question="${missing}"]`
       );
@@ -68,9 +69,15 @@ export default function QuestionnaireForm() {
       target?.focus();
       return;
     }
+    const choice = readChoice();
+    if (!choice) {
+      setError("请返回购物助手选择一款商品后再提交。");
+      return;
+    }
 
     setPending(true);
     setError(null);
+    setInvalidQuestion(null);
     flushActivityNow();
     const payload = buildStudyPayload();
     const numericAnswers = Object.fromEntries(
@@ -81,11 +88,29 @@ export default function QuestionnaireForm() {
     );
 
     try {
+      if (mode === "demo") {
+        const response = await fetch("/api/demo/submit", { method: "POST" });
+        const data = (await response.json()) as {
+          ok?: boolean;
+          nextUrl?: string;
+          error?: string;
+        };
+        if (!response.ok || !data.ok) {
+          setError(data.error ?? "演示提交没有成功，请重试。");
+          return;
+        }
+        clearStudyStorage();
+        window.location.assign(data.nextUrl ?? "/done");
+        return;
+      }
+
       const response = await fetch("/api/submit", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           answers: numericAnswers,
+          choice,
+          blockOrder,
           timings: payload.timings,
           pageVisits: payload.pageVisits,
         }),
@@ -94,8 +119,13 @@ export default function QuestionnaireForm() {
         ok?: boolean;
         nextUrl?: string;
         error?: string;
+        currentUrl?: string;
       };
       if (!response.ok || !data.ok) {
+        if (data.currentUrl) {
+          window.location.assign(data.currentUrl);
+          return;
+        }
         setError(data.error ?? "提交没有成功，请重试。");
         return;
       }
@@ -110,29 +140,68 @@ export default function QuestionnaireForm() {
 
   return (
     <div>
-      <p className="agent-text" style={{ marginBottom: 18 }}>
-        {QUESTIONNAIRE_CONTENT.instruction}
-      </p>
-      {QUESTIONNAIRE_CONTENT.sections.map((section) => (
-        <section key={section.heading ?? "main"}>
-          {section.heading ? (
-            <h2 className="agent-subtitle">{section.heading}</h2>
-          ) : null}
-          {section.questions.map((question) => {
-            const questionNumber = Number(question.id.replace("q", ""));
-            return (
-              <fieldset
-                key={question.id}
-                className="question-fieldset"
-                data-question={question.id}
-                tabIndex={-1}
-              >
-                <legend className="question-legend">{question.text}</legend>
-                <div className="scale-row" role="radiogroup">
-                  {QUESTIONNAIRE_CONTENT.scaleLabels.map((option) => (
+      <details className="questionnaire-guide" open>
+        <summary>评分说明</summary>
+        <p className="agent-text">{QUESTIONNAIRE_CONTENT.instruction}</p>
+      </details>
+
+      <div className="questionnaire-status">
+        <span>已答 {answeredCount} / {ALL_QUESTION_IDS.length}</span>
+        <span>请完成全部题目后提交</span>
+      </div>
+
+      <div className="questionnaire-list">
+        {questions.map((question, index) => {
+          const displayNumber = index + 1;
+          const hasError = invalidQuestion === question.id;
+          return (
+            <fieldset
+              key={question.id}
+              className={`question-fieldset ${hasError ? "has-error" : ""}`}
+              data-question={question.id}
+              tabIndex={-1}
+            >
+              <legend className="question-legend">
+                <span className="question-order-number">{displayNumber}.</span>
+                <span>{question.text}</span>
+              </legend>
+
+              {question.type === "scale" ? (
+                <>
+                  <div className="scale-endpoints" aria-hidden>
+                    <span>1 {QUESTIONNAIRE_CONTENT.scale[0].label}</span>
+                    <span>5 {QUESTIONNAIRE_CONTENT.scale[4].label}</span>
+                  </div>
+                  <div className="scale-row" role="radiogroup">
+                    {QUESTIONNAIRE_CONTENT.scale.map((option) => (
+                      <label
+                        key={option.value}
+                        className="scale-option"
+                        htmlFor={`${question.id}-${option.value}`}
+                        title={`${option.value} ${option.label}`}
+                      >
+                        <input
+                          id={`${question.id}-${option.value}`}
+                          type="radio"
+                          name={question.id}
+                          value={option.value}
+                          checked={answers[question.id] === String(option.value)}
+                          onChange={() =>
+                            handleChange(question.id, String(option.value))
+                          }
+                          aria-label={`${option.value} ${option.label}`}
+                        />
+                        <span>{option.value}</span>
+                      </label>
+                    ))}
+                  </div>
+                </>
+              ) : (
+                <div className="choice-list" role="radiogroup">
+                  {question.options.map((option) => (
                     <label
                       key={option.value}
-                      className="scale-option"
+                      className="choice-option"
                       htmlFor={`${question.id}-${option.value}`}
                     >
                       <input
@@ -145,28 +214,22 @@ export default function QuestionnaireForm() {
                           handleChange(question.id, String(option.value))
                         }
                       />
-                      <span>{option.value}</span>
-                      <small>{option.label}</small>
+                      <span className="choice-dot" aria-hidden />
+                      <span>{option.label}</span>
                     </label>
                   ))}
                 </div>
-                <span className="sr-only">
-                  第{questionNumber}题
-                </span>
-              </fieldset>
-            );
-          })}
-        </section>
-      ))}
+              )}
+              {hasError ? (
+                <p className="question-error">此题尚未作答。</p>
+              ) : null}
+            </fieldset>
+          );
+        })}
+      </div>
 
       {error ? <p className="form-error">{error}</p> : null}
-      <div
-        style={{
-          marginTop: 22,
-          display: "flex",
-          justifyContent: "flex-end",
-        }}
-      >
+      <div className="questionnaire-submit-row">
         <button
           type="button"
           className="btn-primary"

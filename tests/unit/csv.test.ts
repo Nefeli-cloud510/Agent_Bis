@@ -31,4 +31,23 @@ describe("CSV encoding", () => {
     expect(csv).toContain("id,name");
     expect(csv).toContain("张三");
   });
+
+  it("keeps numeric values machine-readable for Stata while preserving Chinese text", () => {
+    const csv = toCsvWithHeaders(
+      [{ id: "F-000001", group: "G3", q12: 0, duration_s: 42, note: "中文,含逗号" }],
+      ["id", "group", "q12", "duration_s", "note"]
+    );
+    expect(csv.startsWith("\uFEFF")).toBe(true);
+    expect(csv).toContain("F-000001,G3,0,42,\"中文,含逗号\"");
+    expect(csv).not.toContain("\"0\"");
+    expect(csv).not.toContain("\"42\"");
+  });
+
+  it("keeps missing values empty instead of zero", () => {
+    const csv = toCsvWithHeaders(
+      [{ id: "L-000001", q16: null }],
+      ["id", "q16"]
+    );
+    expect(csv).toBe("\uFEFFid,q16\r\nL-000001,\r\n");
+  });
 });

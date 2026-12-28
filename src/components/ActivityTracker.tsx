@@ -89,7 +89,6 @@ export default function ActivityTracker({ page }: { page: ActivityPage }) {
       window.removeEventListener("focus", updateActivity);
       window.removeEventListener("pagehide", flushHandler);
       if (timerRef.current) clearInterval(timerRef.current);
-      flush();
     };
   }, [page]);
 

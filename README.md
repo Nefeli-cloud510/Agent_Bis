@@ -1,38 +1,56 @@
-# 购物智能体研究数据收集平台
+# 购物智能体实验平台
 
-本项目按《流程(1)(1).docx》实现一个可部署的购物智能体实验网站：受试者完成固定八组之一的模拟购物体验和 15 题问卷，服务端把正式提交写入 PostgreSQL，研究人员登录后台查看统计、样本详情并导出 CSV。
+本项目按《购物智能体实验平台优化需求.docx》实现八组购物智能体实验：参与者完成一次固定内容的模拟购物体验、选择一款商品并填写 21 题问卷；正式提交写入 PostgreSQL，研究人员登录后台查看统计、样本详情并导出 CSV。
 
-当前材料版本为 `flow-v3`，问卷版本为 `flow-15-v1`。所有页面文字、商品、按钮和问卷均从流程文件原文提取；不会接入真实大模型、不会读取真实聊天、不会跳转真实电商、不会发生真实付款。
+当前版本：材料 `flow-v4`，问卷 `flow-21-v1`。项目不接入真实大模型、不读取真实聊天、不跳转真实电商、不发生真实付款。
 
-## 功能摘要
+## 核心功能
 
-- 严格固定八组，服务端等概率随机分流，匿名会话凭证由服务端生成和验证。
-- 统一流程：知情同意 → 历史记录 → 权限告知 → 购买任务 → 推荐结果 → 问卷 → 结束；八组都必须经过权限告知页。
-- 推荐结果页使用固定的购物助手对话界面：受试者发送预填任务文本后，助手按 `goods` 返回固定开场和 A/B/C 三款商品；同一 `goods` 下的交互完全一致。
-- `scope` 只控制权限告知页内容；`remind` 只控制推荐回复中的提醒文案，不在其他页面额外提示历史调用。
-- `flow-v1` 已提交记录保留原版本号、原文参数和原始停留数据，不回填为“已展示权限页”。
-- 刷新回到正确步骤，不能通过 URL 提前跳转；提交幂等，双击、断网重试只产生一条样本。
-- 未提交答案与活动日志只存当前标签页的 `sessionStorage`，主动退出清除并删除服务端会话；不采集手机号、身份信息或设备指纹。
-- 管理后台在 `/admin`，所有数据接口执行服务端鉴权；支持按阶段、版本、组别、remind、scope、goods 筛选。
-- 导出原始数据、分组描述统计与变量说明三类 CSV，统一 UTF-8 BOM、正确转义、防电子表格公式注入。
-- 开发测试、预实验、正式实验通过 `COLLECTION_PHASE` 区分；固定组预览仅管理员和开发模式可用。
+- 固定八组：`remind`（1/0）、`scope`（recent/all）、`goods`（laptop/bag）均由统一配置 `src/config/study-config.json` 提供。
+- 六步研究流程：知情同意 → 模拟聊天记录 → 权限告知 → 购买任务 → 购物助手推荐与商品单选 → 21 题问卷 → 结束页；八组全部经过权限告知页。
+- `scope` 只控制权限告知页范围文案；`remind` 只控制推荐回复中的提醒文案。
+- 同意后才在服务端创建匿名编号并分组；预试和正式入口每八个新编号覆盖 G1–G8 各一次，下一批重新打乱。
+- 题组顺序只随机一次并保存为 `FR` 或 `RF`；固定题号 `q01`–`q21` 入库，Q12=0、Q12/Q13=9 均按有效答案处理。
+- 未提交答案、商品选择和页面活动日志只暂存在当前标签页 `sessionStorage`；数据库仅保存匿名会话、分组和步骤元数据，不保存未提交草稿。确认退出会删除未提交会话并清空草稿。
+- 提交在服务端校验会话、步骤、商品、题组顺序和答案编码；以会话和匿名编号唯一约束实现幂等，连点或断网重试只生成一份答卷。
+- 管理后台 `/admin`、全部管理员 API 与 CSV 导出均执行服务端鉴权；支持按模式、阶段、材料版本、组别、remind、scope、goods 筛选。
+- CSV 使用 UTF-8 BOM、固定字段顺序、CRLF、标准引号转义，并对以 `= + - @` 等开头的单元格做公式注入防护。
+- `demo/` 为 GitHub Pages 静态界面演示版，仅供查看交互，不写入数据库、不含后台与导出。
 
-## 技术栈
+## 八组映射
 
-- Next.js 16.4.3（App Router）、TypeScript、React 19、Tailwind CSS 4
-- PostgreSQL 16、`pg`
-- `jose`（管理员 JWT）、`bcryptjs`、`zod`
-- Vitest 单元测试、Playwright E2E
-- pnpm 11，依赖版本已锁定在 `pnpm-lock.yaml`
+| 组别 | remind | scope | goods |
+| --- | --- | --- | --- |
+| G1 | 1 | recent | laptop |
+| G2 | 1 | recent | bag |
+| G3 | 1 | all | laptop |
+| G4 | 1 | all | bag |
+| G5 | 0 | recent | laptop |
+| G6 | 0 | recent | bag |
+| G7 | 0 | all | laptop |
+| G8 | 0 | all | bag |
+
+数据库中的条件编码为 `remind=1/0`、`scope=1/2`、`goods=1/2`；原始 CSV 按需求导出为 `recent/all` 与 `laptop/bag`。完整文案对照见 [材料对照表](docs/material-mapping.md)。
+
+## 入口与数据隔离
+
+| 入口 | 用途 | 分组方式 | 数据写入 |
+| --- | --- | --- | --- |
+| `/demo` | 演示、教研展示 | 可自由切换 G1–G8 | 仅模拟完成，不写 `submissions` |
+| `/test`、`/test?group=N` | 开发联调、测试验证 | 可指定 G1–G8 | 真实写入，`mode=test` |
+| `/pilot` | 预试 | 服务端每八人平衡随机分组 | 真实写入，`mode=pilot`、`collection_phase=pilot` |
+| `/formal` | 正式实验 | 服务端每八人平衡随机分组 | 真实写入，`mode=formal`、`collection_phase=formal` |
+| `/start` | 按 `COLLECTION_PHASE` 分流 | 继承当前阶段 | `dev` 转到测试入口；`pilot/formal` 进入对应正式流程 |
+| `/admin` | 研究管理后台 | 管理员登录 | 只读统计与导出，不提供改答或删除答卷入口 |
+
+正式和预试入口不显示切组条、返回选组链接或开发说明。固定组预览接口只在开发模式或管理员显式开启 `ALLOW_GROUP_PREVIEW=true` 时可用，不能从公开 URL 强制正式参与者进入指定组。
 
 ## 本地运行
 
-要求 Node.js 22+ 与 pnpm 11。本地数据库使用 `scripts/dev-db.mjs` 启动随项目安装的嵌入式 PostgreSQL，端口默认 `55432`。
-
-PowerShell：
+要求 Node.js 22+、pnpm 11。项目自带嵌入式 PostgreSQL 启动脚本，默认数据库地址为 `127.0.0.1:55432/d_demo`。
 
 ```powershell
-pnpm install
+pnpm install --frozen-lockfile
 pnpm db:start
 $env:DATABASE_URL = "postgres://postgres:postgres@127.0.0.1:55432/d_demo"
 $env:ADMIN_USERNAME = "admin"
@@ -41,29 +59,41 @@ pnpm db:migrate
 pnpm dev
 ```
 
-然后访问 `http://localhost:3000/start`，管理后台在 `http://localhost:3000/admin`。本地默认收集阶段为 `dev`，固定组预览会在后台显示。
+访问 `http://localhost:3000/start`。开发模式默认 `COLLECTION_PHASE=dev`，也可直接访问：
+
+- 演示入口：`http://localhost:3000/demo`
+- 指定组测试：`http://localhost:3000/test`
+- 预试入口：`http://localhost:3000/pilot`
+- 正式入口：`http://localhost:3000/formal`
+- 管理后台：`http://localhost:3000/admin`
+
+本地管理员账号只用于开发验证；生产环境必须通过环境变量设置独立强密码和 `APP_SECRET`。
 
 ## 环境变量
 
 | 变量 | 说明 |
 | --- | --- |
-| `DATABASE_URL` | PostgreSQL 连接串 |
-| `APP_SECRET` | 管理员 JWT 密钥，生产必填，建议 `openssl rand -hex 32` |
-| `ADMIN_USERNAME` / `ADMIN_PASSWORD` | 迁移时写入 `admin_users`，生产使用强密码 |
-| `COLLECTION_PHASE` | `dev` / `pilot` / `formal`，默认 `formal` |
-| `ALLOW_GROUP_PREVIEW` | 生产保持 `false`；固定组预览仅管理员、开发模式 |
-| `PUBLIC_SITE_URL` | 公开站点地址 |
+| `DATABASE_URL` | PostgreSQL 连接串；生产必填 |
+| `APP_SECRET` | 管理员 JWT 签名密钥；生产必填，建议使用 `openssl rand -hex 32` 生成 |
+| `ADMIN_USERNAME` / `ADMIN_PASSWORD` | 迁移时写入或更新 `admin_users`；生产不要使用公开默认值 |
+| `COLLECTION_PHASE` | `dev` / `pilot` / `formal`；控制 `/start` 分流，生产默认 `formal` |
+| `ALLOW_GROUP_PREVIEW` | 生产保持 `false`；仅管理员预览需要时显式设为 `true` |
+| `PUBLIC_SITE_URL` | 公开站点地址，用于部署配置记录 |
 | `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB` / `APP_PORT` | Docker Compose 使用 |
+
+完整模板见 [.env.example](.env.example)。不要把真实 `.env`、数据库密码或管理员令牌提交到 Git。
 
 ## Docker Compose 部署
 
+项目优先提供带持久数据库卷的 Docker Compose 配置。PostgreSQL 数据保存在命名卷 `study_pgdata`，应用容器启动前自动执行 `node scripts/migrate.mjs`。
+
 ```bash
 cp .env.example .env
-# 编辑 .env，填写 APP_SECRET、POSTGRES_PASSWORD、ADMIN_PASSWORD
+# 编辑 .env：填写 POSTGRES_PASSWORD、APP_SECRET、ADMIN_PASSWORD 和域名
 docker compose up -d --build
 ```
 
-应用容器启动前自动执行数据库迁移，PostgreSQL 数据保存在 `study_pgdata` 持久卷。默认端口 `3000`，可通过 `APP_PORT` 修改。域名与 HTTPS、备份恢复详见 [部署与备份](docs/deployment-and-backup.md)。
+默认映射 `APP_PORT=3000`。域名、HTTPS、反向代理、备份和恢复见 [部署与备份说明](docs/deployment-and-backup.md)。
 
 ## 测试与验证
 
@@ -73,18 +103,31 @@ pnpm lint
 pnpm test
 $env:PLAYWRIGHT_CHANNEL = "chrome"
 pnpm test:e2e
+pnpm build
 ```
 
-完整测试结果见 [验证记录](docs/verification.md)。
+静态演示版自检：
+
+```powershell
+# 先在仓库根目录用静态服务器托管 demo/ 到 http://127.0.0.1:8866/
+node demo/scripts/verify-demo.mjs
+```
+
+当前测试结果、媒体证据和未验收项见 [验证记录](docs/verification.md)。八组真实测试导出文件位于 `outputs/flow-v4/`，均标记为 `mode=test`、材料版本 `flow-v4`。
 
 ## 交付文档
 
-- [材料对照表与版本](docs/material-mapping.md)
-- [数据字典](docs/data-dictionary.md)
-- [内部研究说明与统计边界](docs/research-notes.md)
+- [材料对照表与版本规则](docs/material-mapping.md)
+- [数据字典与 CSV 字段说明](docs/data-dictionary.md)
+- [内部研究说明与统计解释边界](docs/research-notes.md)
 - [部署、域名、HTTPS、备份与恢复](docs/deployment-and-backup.md)
+- [冲突、缺失文件与待确认事项清单](docs/conflicts-and-typos.md)
 - [测试与验证记录](docs/verification.md)
+- [GitHub Pages 静态演示版说明](demo/README.md)
 
-## 静态界面演示
+## 当前边界
 
-`demo/` 目录是独立的纯静态界面演示版，可发布到 GitHub Pages，供老师浏览八组页面与完整交互，不接入数据库、不含管理后台。入口选择八组之一后，可体验知情同意 → 历史记录 → 权限告知 → 购买任务 → 推荐对话 → 问卷 → 结束；问卷提交为模拟结果，不产生研究记录。详细说明见 [demo/README.md](demo/README.md)，自动发布配置见 [pages-demo.yml](.github/workflows/pages-demo.yml)。
+- 分组、问卷和后台已经接入真实 PostgreSQL；未提供云服务器、域名和 HTTPS 证书时，只完成本地或 Compose 可运行版本，不宣称已上线公网。
+- 微信内置浏览器尚未实机走查；桌面和手机端录屏均为 Chrome / Playwright 模拟，不等同于微信实机验收。
+- 知情说明未虚构预计时长；应在 21 题版本试填完成后据实更新。
+- 旧 `flow-v1` / `flow-v3` 与 15 题答卷保持原版本，不回填为新版字段；后台默认只显示 `flow-v4`，切换版本后才可查看旧版。
