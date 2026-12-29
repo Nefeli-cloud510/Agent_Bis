@@ -6,6 +6,7 @@ export const CONSENT_KEY = "ds_consent_key_v1";
 export const RECOMMENDATION_STATE_KEY = "ds_recommendation_state_v1";
 export const RECOMMENDATION_LOGS_KEY = "ds_recommendation_logs_v1";
 export const FLUSH_EVENT = "ds-study-flush";
+export const CLEAR_EVENT = "ds-study-clear";
 
 export type ActivityPage =
   | "consent"
@@ -111,6 +112,7 @@ export function saveChoice(choice: "A" | "B" | "C" | null): void {
 export function clearStudyStorage(): void {
   if (!isBrowser()) return;
   try {
+    window.dispatchEvent(new CustomEvent(CLEAR_EVENT));
     sessionStorage.removeItem(ACTIVITY_KEY);
     sessionStorage.removeItem(VISITS_KEY);
     sessionStorage.removeItem(ANSWERS_KEY);

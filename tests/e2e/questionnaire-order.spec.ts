@@ -58,12 +58,11 @@ test.describe("FR/RF 题组顺序与固定题号导出", () => {
         expect(domOrder).toEqual(presentedQuestionIds(item.order));
 
         const answers = baseAnswers({
-          q06: 1,
-          q07: 2,
-          q08: 3,
-          q09: 5,
-          q10: 4,
-          q11: 3,
+          q05: 1,
+          q06: 2,
+          q03: 5,
+          q04: 4,
+          q07: 4,
           q12: 0,
           q13: 9,
           q21: 2,
@@ -71,18 +70,19 @@ test.describe("FR/RF 题组顺序与固定题号导出", () => {
         await fillAndSubmit(item.page, answers);
 
         const result = await pool.query(
-          `SELECT participant_id, block_order, q06, q07, q08, q09, q10, q11, q12, q13, q21
+          `SELECT participant_id, block_order, q03, q04, q05, q06, q07,
+                  q08, q12, q13, q21
            FROM submissions WHERE session_id = $1`,
           [item.sessionId]
         );
         expect(result.rows[0]).toMatchObject({
           block_order: item.order,
-          q06: 1,
-          q07: 2,
-          q08: 3,
-          q09: 5,
-          q10: 4,
-          q11: 3,
+          q03: 5,
+          q04: 4,
+          q05: 1,
+          q06: 2,
+          q07: 4,
+          q08: null,
           q12: 0,
           q13: 9,
           q21: 2,
@@ -97,13 +97,13 @@ test.describe("FR/RF 题组顺序与固定题号导出", () => {
         });
         expect(login.status()).toBe(200);
         const response = await api.get(
-          "/api/admin/export/raw?mode=test&version=flow-v4"
+          "/api/admin/export/raw?mode=test&version=flow-v5"
         );
         expect(response.status()).toBe(200);
         const bytes = await response.body();
         expect([bytes[0], bytes[1], bytes[2]]).toEqual([0xef, 0xbb, 0xbf]);
         expect(response.headers()["content-disposition"]).toContain(
-          "study_raw_data_test_flow-v4.csv"
+          "study_raw_data_test_flow-v5.csv"
         );
 
         const rows = parseCsv(await response.text());
@@ -114,24 +114,24 @@ test.describe("FR/RF 题组顺序与固定题号导出", () => {
           return index;
         };
         const idIndex = column("id");
+        const q03Index = column("q03");
+        const q04Index = column("q04");
+        const q05Index = column("q05");
         const q06Index = column("q06");
         const q07Index = column("q07");
         const q08Index = column("q08");
-        const q09Index = column("q09");
-        const q10Index = column("q10");
-        const q11Index = column("q11");
         const q12Index = column("q12");
         const q13Index = column("q13");
 
         for (const order of ["FR", "RF"] as const) {
           const row = rows.find((candidate) => candidate[idIndex] === exportedIds[order]);
           expect(row, `CSV 中应包含 ${order} 答卷`).toBeDefined();
-          expect(row?.[q06Index]).toBe("1");
-          expect(row?.[q07Index]).toBe("2");
-          expect(row?.[q08Index]).toBe("3");
-          expect(row?.[q09Index]).toBe("5");
-          expect(row?.[q10Index]).toBe("4");
-          expect(row?.[q11Index]).toBe("3");
+          expect(row?.[q03Index]).toBe("5");
+          expect(row?.[q04Index]).toBe("4");
+          expect(row?.[q05Index]).toBe("1");
+          expect(row?.[q06Index]).toBe("2");
+          expect(row?.[q07Index]).toBe("4");
+          expect(row?.[q08Index]).toBe("");
           expect(row?.[q12Index]).toBe("0");
           expect(row?.[q13Index]).toBe("9");
         }

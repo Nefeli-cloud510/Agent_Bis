@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ALL_QUESTION_IDS, GROUP_IDS } from "@/config/content";
+import { GROUP_IDS, RAW_EXPORT_QUESTION_IDS } from "@/config/content";
 import {
   RAW_EXPORT_COLUMNS,
   buildWhereSql,
@@ -13,7 +13,7 @@ describe("admin filters and raw export mapping", () => {
   it("accepts text scope/goods values and maps them to DB codes", () => {
     const filters = toAdminFilters({
       mode: "pilot",
-      version: "flow-v4",
+      version: "flow-v5",
       scope: "recent",
       goods: "bag",
       remind: "0",
@@ -22,7 +22,7 @@ describe("admin filters and raw export mapping", () => {
     expect(filters).toEqual({
       mode: "pilot",
       collection_phase: undefined,
-      material_version: "flow-v4",
+      material_version: "flow-v5",
       group_id: 6,
       remind: 0,
       scope: "recent",
@@ -32,7 +32,7 @@ describe("admin filters and raw export mapping", () => {
     expect(built.where).toContain("mode = $1");
     expect(built.where).toContain("scope = $5");
     expect(built.where).toContain("goods = $6");
-    expect(built.params).toEqual(["pilot", "flow-v4", 6, 0, 1, 2]);
+    expect(built.params).toEqual(["pilot", "flow-v5", 6, 0, 1, 2]);
   });
 
   it("exports condition columns from fixed group config rather than answers", () => {
@@ -40,8 +40,8 @@ describe("admin filters and raw export mapping", () => {
       const row = toRawExportRow({
         participant_id: `F-00000${groupId}`,
         mode: "formal",
-        material_version: "flow-v4",
-        questionnaire_version: "flow-21-v1",
+        material_version: "flow-v5",
+        questionnaire_version: "flow-17-v2",
         group_id: groupId,
         q01: 1,
         q12: 0,
@@ -77,7 +77,7 @@ describe("admin filters and raw export mapping", () => {
       "choice",
       "block_order",
     ]);
-    expect(RAW_EXPORT_COLUMNS.slice(10, 31)).toEqual(ALL_QUESTION_IDS);
+    expect(RAW_EXPORT_COLUMNS.slice(10, 31)).toEqual(RAW_EXPORT_QUESTION_IDS);
     expect(RAW_EXPORT_COLUMNS.slice(31, 35)).toEqual([
       "status",
       "started_at",
@@ -86,16 +86,29 @@ describe("admin filters and raw export mapping", () => {
     ]);
   });
 
-  it("documents all 21 questions and both old/new versions", () => {
+  it("documents current 17 questions, removed legacy fields and versions", () => {
     const rows = variableDictionaryRows();
-    expect(rows.some((row) => row.field === "version" && String(row.note).includes("flow-21-v1"))).toBe(
-      true
-    );
-    for (const questionId of ALL_QUESTION_IDS) {
+    expect(
+      rows.some(
+        (row) =>
+          row.field === "version" &&
+          String(row.note).includes("flow-17-v2")
+      )
+    ).toBe(true);
+    for (const questionId of RAW_EXPORT_QUESTION_IDS) {
       expect(rows.some((row) => row.field === questionId)).toBe(true);
     }
     expect(rows.find((row) => row.field === "q12")?.encoding).toContain("否=0");
     expect(rows.find((row) => row.field === "q13")?.encoding).toContain("记不清=9");
+    expect(rows.find((row) => row.field === "q08")?.missing).toContain(
+      "仅 flow-21-v1"
+    );
+    expect(String(rows.find((row) => row.field === "q01")?.note)).toContain(
+      "旧 flow-21-v1 为：我信任这份推荐。"
+    );
+    expect(String(rows.find((row) => row.field === "q12")?.note)).toContain(
+      "新旧版本题干相同"
+    );
   });
 
   it("rejects non-UUID sample detail identifiers before querying PostgreSQL", () => {

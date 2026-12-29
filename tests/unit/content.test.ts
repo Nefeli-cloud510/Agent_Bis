@@ -5,6 +5,7 @@ import {
   END_CONTENT,
   HISTORY_CONTENT,
   LEGACY_QUESTIONNAIRE_15,
+  LEGACY_QUESTIONNAIRE_21,
   MATERIAL_VERSION,
   PERMISSION_CONTENT,
   QUESTIONNAIRE_CONTENT,
@@ -16,8 +17,8 @@ import {
 
 describe("optimization document content", () => {
   it("keeps the new consent, exit and end copy verbatim", () => {
-    expect(MATERIAL_VERSION).toBe("flow-v4");
-    expect(QUESTIONNAIRE_VERSION).toBe("flow-21-v1");
+    expect(MATERIAL_VERSION).toBe("flow-v5");
+    expect(QUESTIONNAIRE_VERSION).toBe("flow-17-v2");
     expect(CONSENT_CONTENT.title).toBe("实验知情同意书");
     expect(CONSENT_CONTENT.text).toBe(
       "您将体验一次模拟购物并完成问卷。页面展示的聊天均为虚构内容，无需提供真实聊天记录。参与完全自愿，提交前可随时退出。提交的匿名答卷仅用于本课程研究。"
@@ -125,22 +126,18 @@ describe("optimization document content", () => {
     );
   });
 
-  it("keeps all 21 questions, types, wording and option encodings verbatim", () => {
+  it("keeps all 17 current questions, types, wording and option encodings verbatim", () => {
     const questions = QUESTIONNAIRE_CONTENT.questions;
-    expect(questions).toHaveLength(21);
+    expect(questions).toHaveLength(17);
     expect(questions.map((question) => question.id)).toEqual(ALL_QUESTION_IDS);
     expect(questions.map((question) => question.text)).toEqual([
-      "我信任这份推荐。",
-      "我认为这份推荐是可靠的。",
-      "我认为这份推荐是可信的。",
-      "我愿意把这份推荐作为选购依据。",
+      "我信任这份商品推荐。",
+      "我愿意把这份推荐作为选购参考。",
+      "利用聊天记录生成商品推荐会带来隐私风险。",
+      "我的聊天内容有可能被用在我不希望的场合。",
+      "推荐的商品符合我的个人偏好。",
+      "推荐的商品适合我的日常使用场景。",
       "我愿意进一步考虑购买其中一款商品。",
-      "这份推荐符合我的日常使用需求。",
-      "推荐的商品与我的个人偏好相符。",
-      "这些商品适合我的日常使用场景。",
-      "使用聊天记录做推荐可能带来意想不到的隐私问题。",
-      "我认为这种使用聊天记录的方式存在隐私风险。",
-      "我的聊天内容可能被用在我不愿接受的场合。",
       "推荐页是否明确说明本次筛选参考了此前的聊天记录？",
       "根据权限页，购物智能体获准访问哪些聊天记录？",
       "此次选购需要我同时考虑多项商品属性。",
@@ -192,15 +189,23 @@ describe("optimization document content", () => {
 
   it("randomizes only the fit/risk block order while preserving fixed IDs", () => {
     expect(presentedQuestionIds("FR")).toEqual([
-      "q01", "q02", "q03", "q04", "q05",
-      "q06", "q07", "q08", "q09", "q10", "q11",
+      "q01", "q02", "q05", "q06", "q03", "q04", "q07",
       "q12", "q13", "q14", "q15", "q16", "q17", "q18", "q19", "q20", "q21",
     ]);
     expect(presentedQuestionIds("RF")).toEqual([
-      "q01", "q02", "q03", "q04", "q05",
-      "q09", "q10", "q11", "q06", "q07", "q08",
+      "q01", "q02", "q03", "q04", "q05", "q06", "q07",
       "q12", "q13", "q14", "q15", "q16", "q17", "q18", "q19", "q20", "q21",
     ]);
+  });
+
+  it("keeps the old 21-question wording only for historical records", () => {
+    expect(LEGACY_QUESTIONNAIRE_21).toHaveLength(21);
+    expect(LEGACY_QUESTIONNAIRE_21[7].text).toBe(
+      "这些商品适合我的日常使用场景。"
+    );
+    expect(LEGACY_QUESTIONNAIRE_21[20].text).toBe(
+      "过去三个月，您用 AI 辅助购物的频率最接近哪一项？"
+    );
   });
 
   it("retains the legacy 15-question wording only for explaining old records", () => {

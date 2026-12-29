@@ -41,9 +41,10 @@ function formatDistribution(
 }
 
 export function computeQuestionStats(
-  rows: Array<Record<string, unknown>>
+  rows: Array<Record<string, unknown>>,
+  questions: QuestionnaireQuestion[] = QUESTIONNAIRE_CONTENT.questions
 ): QuestionStat[] {
-  return QUESTIONNAIRE_CONTENT.questions.map((question) => {
+  return questions.map((question) => {
     const values: number[] = [];
     const counts = allowedCounts(question);
     for (const row of rows) {

@@ -26,14 +26,12 @@ describe("unified six-step flow for all groups", () => {
     const fr = presentedQuestionIds("FR");
     const rf = presentedQuestionIds("RF");
     expect([...fr].sort()).toEqual([...rf].sort());
-    expect(fr.slice(0, 5)).toEqual(["q01", "q02", "q03", "q04", "q05"]);
-    expect(rf.slice(0, 5)).toEqual(["q01", "q02", "q03", "q04", "q05"]);
-    expect(fr.slice(5, 11)).toEqual([
-      "q06", "q07", "q08", "q09", "q10", "q11",
-    ]);
-    expect(rf.slice(5, 11)).toEqual([
-      "q09", "q10", "q11", "q06", "q07", "q08",
-    ]);
-    expect(fr.slice(11)).toEqual(rf.slice(11));
+    expect(fr.slice(0, 2)).toEqual(["q01", "q02"]);
+    expect(rf.slice(0, 2)).toEqual(["q01", "q02"]);
+    expect(fr.slice(2, 6)).toEqual(["q05", "q06", "q03", "q04"]);
+    expect(rf.slice(2, 6)).toEqual(["q03", "q04", "q05", "q06"]);
+    expect(fr[6]).toBe("q07");
+    expect(rf[6]).toBe("q07");
+    expect(fr.slice(7)).toEqual(rf.slice(7));
   });
 });

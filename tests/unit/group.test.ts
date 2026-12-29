@@ -62,7 +62,7 @@ describe("eight group mapping", () => {
   });
 
   it("exposes the fixed versions", () => {
-    expect(MATERIAL_VERSION).toBe("flow-v4");
-    expect(QUESTIONNAIRE_VERSION).toBe("flow-21-v1");
+    expect(MATERIAL_VERSION).toBe("flow-v5");
+    expect(QUESTIONNAIRE_VERSION).toBe("flow-17-v2");
   });
 });

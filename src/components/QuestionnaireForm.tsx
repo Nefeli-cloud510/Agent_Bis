@@ -32,12 +32,16 @@ export default function QuestionnaireForm({
   blockOrder: BlockOrder;
 }) {
   const [answers, setAnswers] = useState<Record<string, string>>({});
+  const [hydrated, setHydrated] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [invalidQuestion, setInvalidQuestion] = useState<string | null>(null);
 
   useEffect(() => {
-    const timer = window.setTimeout(() => setAnswers(readAnswers()), 0);
+    const timer = window.setTimeout(() => {
+      setAnswers(readAnswers());
+      setHydrated(true);
+    }, 0);
     return () => window.clearTimeout(timer);
   }, []);
 
@@ -48,9 +52,11 @@ export default function QuestionnaireForm({
   const answeredCount = presentedIds.filter((id) => hasAnswer(answers, id)).length;
 
   const handleChange = (questionId: string, value: string) => {
-    const next = { ...answers, [questionId]: value };
-    setAnswers(next);
-    saveAnswers(next);
+    setAnswers((previous) => {
+      const next = { ...previous, [questionId]: value };
+      saveAnswers(next);
+      return next;
+    });
     if (invalidQuestion === questionId) setInvalidQuestion(null);
     if (error) setError(null);
   };
@@ -137,6 +143,15 @@ export default function QuestionnaireForm({
       setPending(false);
     }
   };
+
+  if (!hydrated) {
+    return (
+      <div className="questionnaire-loading" role="status" aria-live="polite">
+        <LoaderCircle size={18} className="animate-spin" aria-hidden />
+        <span>正在恢复问卷内容…</span>
+      </div>
+    );
+  }
 
   return (
     <div>

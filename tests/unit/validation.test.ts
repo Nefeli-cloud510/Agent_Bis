@@ -30,7 +30,7 @@ function validBody(overrides: Record<string, unknown> = {}) {
 }
 
 describe("submit body validation", () => {
-  it("accepts a complete 21-question payload", () => {
+  it("accepts a complete 17-question payload", () => {
     expect(submitBodySchema.safeParse(validBody()).success).toBe(true);
   });
 
@@ -75,6 +75,13 @@ describe("submit body validation", () => {
       submitBodySchema.safeParse({
         ...extra,
         answers: { ...extra.answers, q99: 3 },
+      }).success
+    ).toBe(false);
+
+    expect(
+      submitBodySchema.safeParse({
+        ...extra,
+        answers: { ...extra.answers, q08: 3 },
       }).success
     ).toBe(false);
 

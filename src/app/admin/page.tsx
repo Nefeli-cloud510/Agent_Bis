@@ -121,7 +121,7 @@ export default async function AdminPage({
             所有数据来自服务器数据库；质量标记仅供提示，不会自动剔除或修改样本。
           </p>
           <p className="admin-note">
-            当前材料版本为 {MATERIAL_VERSION}，问卷版本为 {QUESTIONNAIRE_VERSION}。后台默认只统计当前版本；旧版 15 题记录保留原样，不会回填为新版 21 题字段。需要查看历史数据时请显式切换版本。
+            当前材料版本为 {MATERIAL_VERSION}，问卷版本为 {QUESTIONNAIRE_VERSION}。后台默认只统计当前版本；旧版 15 题与旧版 21 题记录保留原版本和原字段，不会回填为新版 17 题字段。需要查看历史数据时请显式切换版本。
           </p>
         </div>
         <div className="admin-export-actions">
@@ -279,7 +279,7 @@ export default async function AdminPage({
           </Link>
         </form>
         <p className="admin-note">
-          默认视图为 {MATERIAL_VERSION}。如选择“全部版本”，不同版本的 15 题与 21 题字段会同时出现在导出中；空值表示该版本没有该字段，不补 0，也不应直接混合比较。
+          默认视图为 {MATERIAL_VERSION}。如选择“全部版本”，不同版本的 15 题、21 题与当前 17 题字段会同时出现在导出中；空值表示该版本没有该字段，不补 0，也不应直接混合比较。
         </p>
       </section>
 
@@ -291,7 +291,7 @@ export default async function AdminPage({
       ) : null}
 
       <section className="admin-card">
-        <h2 className="admin-subtitle">Q01 至 Q21 逐题统计</h2>
+        <h2 className="admin-subtitle">17 题逐题统计（Q01–Q07、Q12–Q21）</h2>
         {overview.total === 0 ? (
           <div className="empty-state">当前筛选条件下暂无已提交样本。</div>
         ) : (

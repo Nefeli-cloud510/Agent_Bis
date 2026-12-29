@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import {
+  CLEAR_EVENT,
   FLUSH_EVENT,
   saveActivity,
   saveVisits,
@@ -37,11 +38,13 @@ export default function ActivityTracker({ page }: { page: ActivityPage }) {
     let lastTick = performance.now();
     let active =
       document.visibilityState === "visible" && document.hasFocus();
+    let stopped = false;
 
     const isActive = () =>
       document.visibilityState === "visible" && document.hasFocus();
 
     const flush = () => {
+      if (stopped) return;
       const now = performance.now();
       if (active) {
         const added = Math.round(Math.max(0, now - lastTick));
@@ -66,7 +69,16 @@ export default function ActivityTracker({ page }: { page: ActivityPage }) {
       if (!active || wasActive) flush();
     };
 
+    const clearHandler = () => {
+      stopped = true;
+      if (timerRef.current) {
+        clearInterval(timerRef.current);
+        timerRef.current = null;
+      }
+    };
+
     const flushHandler = () => flush();
+    window.addEventListener(CLEAR_EVENT, clearHandler);
     window.addEventListener(FLUSH_EVENT, flushHandler);
     document.addEventListener("visibilitychange", updateActivity);
     window.addEventListener("blur", updateActivity);
@@ -83,6 +95,7 @@ export default function ActivityTracker({ page }: { page: ActivityPage }) {
     }, 1000);
 
     return () => {
+      window.removeEventListener(CLEAR_EVENT, clearHandler);
       window.removeEventListener(FLUSH_EVENT, flushHandler);
       document.removeEventListener("visibilitychange", updateActivity);
       window.removeEventListener("blur", updateActivity);

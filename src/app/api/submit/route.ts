@@ -82,7 +82,7 @@ export async function POST(request: Request) {
     return NextResponse.json(
       {
         ok: false,
-        error: "请检查 21 道题和所选商品，确认所有答案均有效后重试。",
+        error: `请检查 ${ALL_QUESTION_IDS.length} 道题和所选商品，确认所有答案均有效后重试。`,
       },
       { status: 400 }
     );

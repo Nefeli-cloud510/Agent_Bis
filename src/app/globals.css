@@ -1353,6 +1353,16 @@ table.data-table {
   flex-wrap: wrap;
 }
 
+.questionnaire-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 180px;
+  color: var(--ink-soft);
+  font-size: 14px;
+}
+
 .questionnaire-list {
   margin-top: 4px;
 }

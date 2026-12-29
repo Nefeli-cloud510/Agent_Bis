@@ -180,7 +180,9 @@ export async function advanceToQuestionnaire(
     .getByRole("button", { name: `已选 ${choice} 款，进入问卷` })
     .click();
   await expect(page).toHaveURL(/\/questionnaire$/);
-  await expect(page.getByText("已答 0 / 21", { exact: true })).toBeVisible();
+  await expect(
+    page.getByText(`已答 0 / ${ALL_QUESTION_IDS.length}`, { exact: true })
+  ).toBeVisible();
 }
 
 export function baseAnswers(overrides: Record<string, number> = {}): Record<string, number> {
@@ -200,11 +202,20 @@ export async function fillQuestionnaire(
   for (const questionId of ALL_QUESTION_IDS) {
     const value = answers[questionId];
     if (value === undefined) throw new Error(`缺少 ${questionId} 的测试答案`);
-    await page
-      .locator(`input[name="${questionId}"][value="${value}"]`)
-      .check({ force: true });
+    const input = page.locator(
+      `input[name="${questionId}"][value="${value}"]`
+    );
+    await input.evaluate((element) =>
+      element.scrollIntoView({ block: "center", behavior: "instant" })
+    );
+    await input.check();
   }
-  await expect(page.getByText("已答 21 / 21", { exact: true })).toBeVisible();
+  await expect(
+    page.getByText(
+      `已答 ${ALL_QUESTION_IDS.length} / ${ALL_QUESTION_IDS.length}`,
+      { exact: true }
+    )
+  ).toBeVisible();
 }
 
 export async function fillAndSubmit(

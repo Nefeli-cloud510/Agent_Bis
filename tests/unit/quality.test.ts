@@ -10,7 +10,7 @@ function allAnswers(value: number): Record<string, number> {
 }
 
 describe("submission timings", () => {
-  it("stores permission time for flow-v4 submissions", () => {
+  it("stores permission time for current submissions", () => {
     const fields = computeSubmissionFields(
       { consent_active_ms: 1000, permission_active_ms: 500 },
       true

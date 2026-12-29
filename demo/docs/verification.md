@@ -1,8 +1,8 @@
 # 静态演示版验证记录
 
-验证日期：2026-12-28
+验证日期：2026-12-29
 
-版本：材料 `flow-v4`、问卷 `flow-21-v1`
+版本：材料 `flow-v5`、问卷 `flow-17-v2`
 
 环境：Chrome（Playwright headless）；桌面 1440×1000，手机 390×844；页面由本地静态服务器 `http://127.0.0.1:8866/` 提供。
 
@@ -12,8 +12,8 @@
 - 通过：215
 - 失败：0
 - 浏览器页面错误：0
-- 结果文件：`work/demo-v4-verification.json`
-- 手机截图：`work/demo-v4-mobile-recommendation.png`、`work/demo-v4-mobile-questionnaire.png`
+- 结果文件：`work/demo-v5-verification.json`
+- 结果截图：`work/demo-v5-done.png`、`work/demo-v5-select.png`、`work/demo-v5-G1/G3/G5/G7-permission.png`、`work/demo-v5-G1/G3/G5/G7-recommend.png`、`work/demo-v5-mobile-recommendation.png`、`work/demo-v5-mobile-questionnaire.png`
 
 ## 覆盖范围
 
@@ -23,6 +23,10 @@
 - 两类任务页、两类预设请求、两组助手回复、两类商品价格/尺寸、9 个属性行与 A/B/C 固定顺序均匹配。
 - 推荐页无自由输入框；点击发送后先出现“正在整理推荐…”，再显示回复；无提醒回复不含“聊天”“偏好”。
 - 未选择商品时按钮禁用；B 改选 C 后只保留最后选择；刷新后恢复商品选择。
-- 问卷 21 题、18 组评分、3 组文字单选；FR/RF 可互换且保存固定题号；Q12=0、Q13=9 被计为已答；漏答定位不清空已答。
+- 当前问卷 17 题、14 组评分、3 组文字单选；`q08`–`q11` 不显示；FR/RF 可互换且保存固定题号；Q12=0、Q13=9 被计为已答；漏答定位不清空已答。
 - 直接访问问卷或完成页会回到正确步骤；退出弹窗“继续作答”不丢状态，“确认退出”清空会话状态。
 - 手机端全流程无横向滚动；商品卡单列，长选项纵排且点击高度不低于 44px。
+
+## 定位说明
+
+GitHub Pages 静态版仅用于展示页面交互，不连接数据库、不真实提交问卷、不提供管理员后台或数据导出。完整研究版本请运行本地或服务器版 Next.js 应用。

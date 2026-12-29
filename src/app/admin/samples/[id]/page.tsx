@@ -10,6 +10,7 @@ import AdminShell from "@/components/AdminShell";
 import {
   ALL_QUESTION_IDS,
   LEGACY_QUESTIONNAIRE_15,
+  LEGACY_QUESTIONNAIRE_21,
   QUESTION_BY_ID,
   QUESTIONNAIRE_VERSION,
   type GoodsKey,
@@ -21,6 +22,7 @@ import { requireAdmin } from "@/lib/admin-guard";
 export const instant = false;
 
 type SampleParams = Promise<{ id: string }>;
+type QuestionnaireKind = "current" | "legacy21" | "legacy15";
 
 const PAGE_LABELS: Record<string, string> = {
   consent: "知情同意",
@@ -50,19 +52,35 @@ export default async function SampleDetailPage({
   if (!sample) notFound();
 
   const permissionShown = Boolean(sample.permission_page_shown);
-  const isNewQuestionnaire = sample.questionnaire_version === QUESTIONNAIRE_VERSION;
-  const questionList = isNewQuestionnaire
-    ? ALL_QUESTION_IDS.map((questionId) => {
-        const question = QUESTION_BY_ID.get(questionId);
-        return {
-          id: questionId,
-          text: question?.text ?? questionId,
-        };
-      })
-    : LEGACY_QUESTIONNAIRE_15.map((question) => ({
-        id: question.id,
-        text: question.text,
-      }));
+  const questionnaireKind: QuestionnaireKind =
+    sample.questionnaire_version === QUESTIONNAIRE_VERSION
+      ? "current"
+      : sample.questionnaire_version === "flow-21-v1"
+        ? "legacy21"
+        : "legacy15";
+  const isCurrentQuestionnaire = questionnaireKind === "current";
+  const questionList =
+    questionnaireKind === "current"
+      ? ALL_QUESTION_IDS.map((questionId) => {
+          const question = QUESTION_BY_ID.get(questionId);
+          return {
+            id: questionId,
+            text: question?.text ?? questionId,
+          };
+        })
+      : questionnaireKind === "legacy21"
+        ? LEGACY_QUESTIONNAIRE_21.map((question) => ({
+            id: question.id,
+            text: question.text,
+          }))
+        : LEGACY_QUESTIONNAIRE_15.map((question) => ({
+            id: question.id,
+            text: question.text,
+          }));
+  const blockOrderLabel = formatBlockOrder(
+    sample.block_order,
+    questionnaireKind
+  );
   const scopeLabel: ScopeKey =
     Number(sample.scope) === 1 ? "recent" : "all";
   const goodsLabel: GoodsKey = Number(sample.goods) === 1 ? "laptop" : "bag";
@@ -93,13 +111,7 @@ export default async function SampleDetailPage({
           />
           <DetailItem
             label="题组顺序"
-            value={
-              sample.block_order === "FR"
-                ? "FR（契合度 Q06–Q08 在前）"
-                : sample.block_order === "RF"
-                  ? "RF（风险 Q09–Q11 在前）"
-                  : "—（旧版记录）"
-            }
+            value={blockOrderLabel}
           />
           <DetailItem
             label="访问权限页"
@@ -132,9 +144,11 @@ export default async function SampleDetailPage({
             }
           />
         </div>
-        {!isNewQuestionnaire ? (
+        {!isCurrentQuestionnaire ? (
           <p className="admin-note">
-            该记录来自旧版 15 题问卷。系统保持原始版本与原字段，不把旧题号解释为新版 21 题，也不回填 choice、block_order 或 q16–q21。
+            {questionnaireKind === "legacy21"
+              ? "该记录来自旧版 flow-21-v1 / flow-v4 的 21 题问卷。系统保持原始题号与原字段，不回填为当前 17 题问卷。"
+              : "该记录来自旧版 15 题问卷。系统保持原始版本与原字段，不把旧题号解释为新版题目，也不补写缺失字段。"}
           </p>
         ) : null}
       </section>
@@ -142,7 +156,8 @@ export default async function SampleDetailPage({
       <section className="admin-card">
         <h2 className="admin-subtitle">
           <CheckCircle2 size={18} aria-hidden />
-          {isNewQuestionnaire ? "21 题原始回答" : "15 题原始回答（旧版）"}
+          {questionList.length} 题原始回答
+          {!isCurrentQuestionnaire ? "（旧版）" : ""}
         </h2>
         <div className="table-scroll">
           <table className="data-table question-table">
@@ -160,7 +175,13 @@ export default async function SampleDetailPage({
                   <tr key={question.id}>
                     <td>{question.id.toUpperCase()}</td>
                     <td className="question-text">{question.text}</td>
-                    <td>{formatAnswer(question.id, value, isNewQuestionnaire)}</td>
+                    <td>
+                      {formatAnswer(
+                        question.id,
+                        value,
+                        questionnaireKind !== "legacy15"
+                      )}
+                    </td>
                   </tr>
                 );
               })}
@@ -281,6 +302,24 @@ function formatAnswer(
     }
   }
   return String(value);
+}
+
+function formatBlockOrder(
+  value: unknown,
+  questionnaireKind: QuestionnaireKind
+): string {
+  if (value !== "FR" && value !== "RF") return "—（旧版记录）";
+  if (questionnaireKind === "current") {
+    return value === "FR"
+      ? "FR（契合度 Q05–Q06 在前）"
+      : "RF（隐私风险 Q03–Q04 在前）";
+  }
+  if (questionnaireKind === "legacy21") {
+    return value === "FR"
+      ? "FR（契合度 Q06–Q08 在前）"
+      : "RF（隐私风险 Q09–Q11 在前）";
+  }
+  return "—（旧版问卷未记录）";
 }
 
 function DetailItem({ label, value }: { label: string; value: string }) {

@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { ALL_QUESTION_IDS } from "@/config/content";
 import {
   baseAnswers,
   cleanupSessions,
@@ -120,7 +121,9 @@ test.describe("八组页面分支、材料与真实提交", () => {
       await page.getByRole("button", { name: "已选 C 款，进入问卷" }).click();
 
       await expect(page).toHaveURL(/\/questionnaire$/);
-      await expect(page.getByText("已答 0 / 21", { exact: true })).toBeVisible();
+      await expect(
+        page.getByText(`已答 0 / ${ALL_QUESTION_IDS.length}`, { exact: true })
+      ).toBeVisible();
       const questionnaireText = await page.locator(".study-main:visible").innerText();
       expect(questionnaireText).not.toContain("较早的会话");
       expect(questionnaireText).not.toContain("本账号的聊天记录访问权限");
@@ -137,7 +140,7 @@ test.describe("八组页面分支、材料与真实提交", () => {
         `SELECT mode, group_id, remind, scope, goods, choice, block_order,
                 permission_page_shown, material_version, questionnaire_version,
                 status, started_at, submitted_at, duration_s, total_active_ms,
-                permission_active_ms, q01, q12, q13, q21
+                permission_active_ms, q01, q08, q12, q13, q21
          FROM submissions WHERE session_id = $1`,
         [sessionId]
       );
@@ -150,10 +153,11 @@ test.describe("八组页面分支、材料与真实提交", () => {
         goods: assignment.goods === "laptop" ? 1 : 2,
         choice: "C",
         permission_page_shown: true,
-        material_version: "flow-v4",
-        questionnaire_version: "flow-21-v1",
+        material_version: "flow-v5",
+        questionnaire_version: "flow-17-v2",
         status: "complete",
         q01: 3,
+        q08: null,
         q12: assignment.remind === 1 ? 1 : 0,
         q13: assignment.scope === "recent" ? 1 : 2,
         q21: 5,

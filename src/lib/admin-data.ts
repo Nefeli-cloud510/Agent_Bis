@@ -1,11 +1,14 @@
 import {
-  ALL_QUESTION_IDS,
   GROUP_IDS,
   GROUP_MAP,
+  LEGACY_QUESTIONNAIRE_15,
+  LEGACY_QUESTIONNAIRE_21,
   MATERIAL_VERSION,
   QUESTIONNAIRE_CONTENT,
   QUESTIONNAIRE_VERSION,
+  RAW_EXPORT_QUESTION_IDS,
   type GoodsKey,
+  type QuestionnaireQuestion,
   type ScopeKey,
   type StudyMode,
 } from "@/config/content";
@@ -65,7 +68,7 @@ export const RAW_EXPORT_COLUMNS = [
   "goods",
   "choice",
   "block_order",
-  ...ALL_QUESTION_IDS,
+  ...RAW_EXPORT_QUESTION_IDS,
   "status",
   "started_at",
   "submitted_at",
@@ -94,7 +97,7 @@ export const RAW_EXPORT_DB_COLUMNS = [
   "goods",
   "choice",
   "block_order",
-  ...ALL_QUESTION_IDS,
+  ...RAW_EXPORT_QUESTION_IDS,
   "status",
   "started_at",
   "submitted_at",
@@ -242,15 +245,35 @@ export async function getOverview(filters: AdminFilters) {
   };
 }
 
+function questionsForFilters(filters: AdminFilters): QuestionnaireQuestion[] {
+  if (filters.material_version === "flow-v4") {
+    return LEGACY_QUESTIONNAIRE_21;
+  }
+  if (
+    filters.material_version === "flow-v1" ||
+    filters.material_version === "flow-v3"
+  ) {
+    return LEGACY_QUESTIONNAIRE_15.map((question) => ({
+      id: question.id,
+      type: "scale",
+      text: question.text,
+    }));
+  }
+  return QUESTIONNAIRE_CONTENT.questions;
+}
+
 export async function getQuestionStats(filters: AdminFilters) {
   const { where, params } = buildWhereSql(filters);
+  const questions = questionsForFilters(filters);
+  const questionIds = questions.map((question) => question.id);
   const result = await getPool().query(
-    `SELECT ${ALL_QUESTION_IDS.join(", ")}
+    `SELECT ${questionIds.join(", ")}
      FROM submissions ${where}`,
     params
   );
   return computeQuestionStats(
-    result.rows as Array<Record<string, unknown>>
+    result.rows as Array<Record<string, unknown>>,
+    questions
   );
 }
 
@@ -331,7 +354,7 @@ export function toRawExportRow(
     page_visits: JSON.stringify(row.page_visits ?? []),
     quality_flags: JSON.stringify(row.quality_flags ?? []),
   };
-  for (const questionId of ALL_QUESTION_IDS) {
+  for (const questionId of RAW_EXPORT_QUESTION_IDS) {
     output[questionId] = toNullableNumber(row[questionId]);
   }
   return output;
@@ -339,8 +362,9 @@ export function toRawExportRow(
 
 export async function getGroupSummaryRows(filters: AdminFilters) {
   const { where, params } = buildWhereSql(filters);
+  const questions = questionsForFilters(filters);
   const aggregates: string[] = [];
-  for (const question of QUESTIONNAIRE_CONTENT.questions) {
+  for (const question of questions) {
     if (question.type === "scale") {
       aggregates.push(
         `avg(${question.id}) AS ${question.id}_mean`,
@@ -376,7 +400,7 @@ export async function getGroupSummaryRows(filters: AdminFilters) {
     };
     if (filters.mode) output.mode = filters.mode;
     if (filters.material_version) output.version = filters.material_version;
-    for (const question of QUESTIONNAIRE_CONTENT.questions) {
+    for (const question of questions) {
       if (question.type === "scale") {
         output[`${question.id}_mean`] = roundNullable(row[`${question.id}_mean`]);
         output[`${question.id}_sd`] = roundNullable(row[`${question.id}_sd`]);
@@ -417,9 +441,9 @@ export function variableDictionaryRows() {
     {
       field: "questionnaire_version",
       type: "文本版本号",
-      encoding: `${QUESTIONNAIRE_VERSION}；旧版 15 题为 flow-15-v1`,
+      encoding: `${QUESTIONNAIRE_VERSION}；旧版 21 题为 flow-21-v1；旧版 15 题为 flow-15-v1`,
       missing: "提交必有",
-      note: "旧 15 题答卷不得按新版 21 题解释",
+      note: "不同问卷版本按原始固定题号解释，不跨版本改写或混算",
     },
     {
       field: "group",
@@ -459,9 +483,9 @@ export function variableDictionaryRows() {
     {
       field: "block_order",
       type: "文本",
-      encoding: "FR=Q06–Q08 在前；RF=Q09–Q11 在前",
+      encoding: "flow-v5：FR=契合度 Q05–Q06 在前，RF=隐私风险 Q03–Q04 在前；旧 flow-v4：FR=Q06–Q08 在前，RF=Q09–Q11 在前",
       missing: "新提交必有；旧数据为空",
-      note: "每个会话随机一次并保存，刷新不改变",
+      note: "每个会话随机一次并保存，刷新不改变；旧版仍按旧题组解释",
     },
     {
       field: "status",
@@ -496,7 +520,7 @@ export function variableDictionaryRows() {
       type: "布尔",
       encoding: "true=展示权限告知页；false=未展示",
       missing: "提交必有",
-      note: `flow-v4 起八组均展示权限页并记录 true；旧版记录保持原值，不回填`,
+      note: "flow-v4 起八组均展示权限页并记录 true；旧版记录保持原值，不回填",
     },
     {
       field: "collection_phase",
@@ -519,20 +543,55 @@ export function variableDictionaryRows() {
       missing: "可为空数组",
       note: "只提示，不自动剔除",
     },
-    ...QUESTIONNAIRE_CONTENT.questions.map((question) => ({
-      field: question.id,
-      type: question.type === "scale" ? "整数 1–5" : "整数（文字单选编码）",
-      encoding:
-        question.type === "scale"
-          ? "1=非常不同意；2=不同意；3=既不同意也不反对；4=同意；5=非常同意"
-          : question.options
-              .map((option) => `${option.label}=${option.value}`)
-              .join("；"),
-      missing: "新版正式提交必答；空值保持为空，不补 0",
-      note: question.text,
-    })),
+    ...questionDictionaryRows(),
   ];
   return rows;
+}
+
+function questionDictionaryRows(): Array<Record<string, string | number>> {
+  const currentQuestions = new Map(
+    QUESTIONNAIRE_CONTENT.questions.map((question) => [question.id, question])
+  );
+  const legacyQuestions = new Map(
+    LEGACY_QUESTIONNAIRE_21.map((question) => [question.id, question])
+  );
+
+  return RAW_EXPORT_QUESTION_IDS.flatMap((questionId) => {
+    const current = currentQuestions.get(questionId);
+    const legacy = legacyQuestions.get(questionId);
+    const question = current ?? legacy;
+    if (!question) return [];
+    const type =
+      question.type === "scale" ? "整数 1–5" : "整数（文字单选编码）";
+    const encoding =
+      question.type === "scale"
+        ? "1=非常不同意；2=不同意；3=既不同意也不反对；4=同意；5=非常同意"
+        : question.options
+            .map((option) => `${option.label}=${option.value}`)
+            .join("；");
+    const missing = current && legacy
+      ? "当前版本与旧 flow-21-v1 正式提交必答；空值保持为空，不补 0"
+      : current
+        ? "当前版本正式提交必答；空值保持为空，不补 0"
+        : "仅 flow-21-v1 / flow-v4 旧版记录必答；当前版本保持为空，不补 0";
+    const note =
+      current && legacy
+        ? current.text === legacy.text
+          ? `${current.text}（新旧版本题干相同）`
+          : `${current.text}（当前 flow-v5；旧 flow-21-v1 为：${legacy.text}）`
+        : current
+          ? current.text
+          : `${legacy?.text ?? question.text}（旧版 flow-21-v1 题目）`;
+    return [
+      {
+        field: question.id,
+        type,
+        encoding,
+        missing,
+        note,
+      },
+    ];
+  });
 }
 
 function groupMappingText(): string {

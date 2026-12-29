@@ -113,8 +113,8 @@ async function checkQuestionnaire(page) {
   await page.waitForURL(/#\/questionnaire/);
   const fieldsets = page.locator("#questionnaire-list .question-fieldset");
   await fieldsets.first().waitFor({ state: "visible" });
-  record("questionnaire has 21 fieldsets", (await fieldsets.count()) === 21);
-  await expectText(page, "#answered-count", "已答 0 / 21", "questionnaire starts unanswered");
+  record("questionnaire has 17 fieldsets", (await fieldsets.count()) === 17);
+  await expectText(page, "#answered-count", "已答 0 / 17", "questionnaire starts unanswered");
   record(
     "questionnaire hides fixed IDs",
     !/Q0[1-9]|Q1[0-9]|Q2[01]/.test(await page.locator("#questionnaire-list").innerText())
@@ -122,24 +122,25 @@ async function checkQuestionnaire(page) {
   const displayed = await fieldsets.evaluateAll((nodes) =>
     nodes.map((node) => node.getAttribute("data-question"))
   );
-  const firstFive = ["q01", "q02", "q03", "q04", "q05"];
+  const fixedStart = ["q01", "q02"];
   const trailing = [
     "q12", "q13", "q14", "q15", "q16", "q17",
     "q18", "q19", "q20", "q21"
   ];
-  const middle = displayed.slice(5, 11);
-  const isFR = middle.join(",") === "q06,q07,q08,q09,q10,q11";
-  const isRF = middle.join(",") === "q09,q10,q11,q06,q07,q08";
+  const middle = displayed.slice(2, 6);
+  const isFR = middle.join(",") === "q05,q06,q03,q04";
+  const isRF = middle.join(",") === "q03,q04,q05,q06";
   record(
-    "questionnaire order is Q01-05, FR/RF block, Q12-21",
-    displayed.slice(0, 5).join(",") === firstFive.join(",") &&
+    "questionnaire order is Q01-02, FR/RF block, Q07, Q12-21",
+    displayed.slice(0, 2).join(",") === fixedStart.join(",") &&
       (isFR || isRF) &&
-      displayed.slice(11).join(",") === trailing.join(","),
+      displayed[6] === "q07" &&
+      displayed.slice(7).join(",") === trailing.join(","),
     `order=${isFR ? "FR" : isRF ? "RF" : displayed.join(",")}`
   );
-  record("questionnaire has 18 scale rows", (await page.locator("#questionnaire-list .scale-row").count()) === 18);
+  record("questionnaire has 14 scale rows", (await page.locator("#questionnaire-list .scale-row").count()) === 14);
   record("questionnaire has 3 single-choice blocks", (await page.locator("#questionnaire-list .choice-list").count()) === 3);
-  record("questionnaire has 90 scale options", (await page.locator("#questionnaire-list .scale-option").count()) === 90);
+  record("questionnaire has 70 scale options", (await page.locator("#questionnaire-list .scale-option").count()) === 70);
 
   const q12Options = await page.locator('[data-question="q12"] .choice-option').allTextContents();
   const q13Options = await page.locator('[data-question="q13"] .choice-option').allTextContents();
@@ -159,25 +160,23 @@ async function checkQuestionnaire(page) {
   );
 
   const values = {
-    q01: "4", q02: "4", q03: "4", q04: "4", q05: "4",
-    q06: "1", q07: "2", q08: "3",
-    q09: "5", q10: "4", q11: "3",
+    q01: "4", q02: "4", q03: "5", q04: "4", q05: "1", q06: "2", q07: "4",
     q12: "0", q13: "9",
     q14: "4", q15: "4", q16: "2", q17: "4", q18: "4", q19: "4", q20: "2", q21: "5"
   };
   for (const [questionId, value] of Object.entries(values)) {
     await page.locator(`label[for="${questionId}-${value}"]`).click();
   }
-  await expectText(page, "#answered-count", "已答 21 / 21", "all 21 answers counted including 0 and 9");
+  await expectText(page, "#answered-count", "已答 17 / 17", "all 17 answers counted including 0 and 9");
 
   await page.reload({ waitUntil: "networkidle" });
-  await expectText(page, "#answered-count", "已答 21 / 21", "answers survive refresh");
+  await expectText(page, "#answered-count", "已答 17 / 17", "answers survive refresh");
   record(
     "Q12=0, Q13=9 and scale answers restored",
     (await page.locator("#q12-0").isChecked()) &&
       (await page.locator("#q13-9").isChecked()) &&
-      (await page.locator("#q06-1").isChecked()) &&
-      (await page.locator("#q09-5").isChecked())
+      (await page.locator("#q05-1").isChecked()) &&
+      (await page.locator("#q03-5").isChecked())
   );
 
   await page.goBack();
@@ -185,7 +184,7 @@ async function checkQuestionnaire(page) {
   await expectText(page, "#to-questionnaire", "已选 C 款，进入问卷", "product choice restored after back navigation");
   await page.locator("#to-questionnaire").click();
   await page.waitForURL(/#\/questionnaire/);
-  await expectText(page, "#answered-count", "已答 21 / 21", "answers preserved after re-entering questionnaire");
+  await expectText(page, "#answered-count", "已答 17 / 17", "answers preserved after re-entering questionnaire");
   await page.locator("#submit-questionnaire").click();
   await page.waitForURL(/#\/done/);
   await expectText(page, "#main", "感谢您完成本次实验！", "simulated done page");
@@ -193,7 +192,7 @@ async function checkQuestionnaire(page) {
     "static demo labels done page as non-research",
     (await page.locator(".demo-note").textContent())?.includes("不产生任何研究记录") === true
   );
-  await page.screenshot({ path: path.join(SHOT_DIR, "demo-v4-done.png"), fullPage: true });
+  await page.screenshot({ path: path.join(SHOT_DIR, "demo-v5-done.png"), fullPage: true });
 }
 
 async function main() {
@@ -205,7 +204,7 @@ async function main() {
     await desktop.goto(`${BASE}#/select`, { waitUntil: "networkidle" });
     record("neutral desktop title", (await desktop.title()) === "购物体验研究");
     record("eight group cards", (await desktop.locator(".group-card").count()) === 8);
-    await desktop.screenshot({ path: path.join(SHOT_DIR, "demo-v4-select.png"), fullPage: true });
+    await desktop.screenshot({ path: path.join(SHOT_DIR, "demo-v5-select.png"), fullPage: true });
 
     for (const group of GROUPS) {
       await resetAndChoose(desktop, group.id);
@@ -213,7 +212,7 @@ async function main() {
 
       if ([1, 3, 5, 7].includes(group.id)) {
         await desktop.screenshot({
-          path: path.join(SHOT_DIR, `demo-v4-G${group.id}-permission.png`),
+          path: path.join(SHOT_DIR, `demo-v5-G${group.id}-permission.png`),
           fullPage: true
         });
       }
@@ -302,7 +301,7 @@ async function main() {
       );
       if ([1, 3, 5, 7].includes(group.id)) {
         await desktop.screenshot({
-          path: path.join(SHOT_DIR, `demo-v4-G${group.id}-recommend.png`),
+          path: path.join(SHOT_DIR, `demo-v5-G${group.id}-recommend.png`),
           fullPage: true
         });
       }
@@ -378,7 +377,7 @@ async function main() {
       getComputedStyle(node).gridTemplateColumns.split(" ").length
     );
     record("mobile product cards are single column", mobileColumns === 1, `columns=${mobileColumns}`);
-    await mobile.screenshot({ path: path.join(SHOT_DIR, "demo-v4-mobile-recommendation.png"), fullPage: true });
+    await mobile.screenshot({ path: path.join(SHOT_DIR, "demo-v5-mobile-recommendation.png"), fullPage: true });
     await mobile.locator('.product-card[data-choice="A"]').click();
     await mobile.locator("#to-questionnaire").click();
     await expectNoOverflow(mobile, "mobile questionnaire no horizontal overflow");
@@ -398,7 +397,7 @@ async function main() {
         optionMetrics.every((item) => item.width <= 378 && item.height >= 44),
       JSON.stringify(optionMetrics)
     );
-    await mobile.screenshot({ path: path.join(SHOT_DIR, "demo-v4-mobile-questionnaire.png"), fullPage: true });
+    await mobile.screenshot({ path: path.join(SHOT_DIR, "demo-v5-mobile-questionnaire.png"), fullPage: true });
     await mobile.close();
   } finally {
     await browser.close();
@@ -415,7 +414,7 @@ async function main() {
     pageErrors
   };
   fs.writeFileSync(
-    path.join(SHOT_DIR, "demo-v4-verification.json"),
+    path.join(SHOT_DIR, "demo-v5-verification.json"),
     JSON.stringify(summary, null, 2),
     "utf8"
   );

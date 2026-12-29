@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
+import { ALL_QUESTION_IDS } from "@/config/content";
 import {
   ADMIN_PASSWORD,
   ADMIN_USERNAME,
@@ -145,7 +146,12 @@ test.describe("流程控制、数据安全与入口隔离", () => {
       })
     ).toBeVisible();
     await expect(page).toHaveURL(/\/questionnaire$/);
-    await expect(page.getByText("已答 21 / 21", { exact: true })).toBeVisible();
+    await expect(
+      page.getByText(
+        `已答 ${ALL_QUESTION_IDS.length} / ${ALL_QUESTION_IDS.length}`,
+        { exact: true }
+      )
+    ).toBeVisible();
 
     await page.context().setOffline(false);
     await page.getByRole("button", { name: "提交问卷", exact: true }).click();
@@ -306,8 +312,8 @@ test.describe("流程控制、数据安全与入口隔离", () => {
     const adminPage = await request.get("/admin");
     expect(adminPage.status()).toBe(200);
     const adminHtml = await adminPage.text();
-    expect(adminHtml).toContain("flow-v4");
-    expect(adminHtml).toContain("Q01 至 Q21 逐题统计");
+    expect(adminHtml).toContain("flow-v5");
+    expect(adminHtml).toContain("17 题逐题统计（Q01–Q07、Q12–Q21）");
     expect(adminHtml).not.toContain(participantId);
 
     const currentRaw = await request.get("/api/admin/export/raw");
@@ -337,7 +343,7 @@ test.describe("流程控制、数据安全与入口隔离", () => {
     const dictionary = await request.get("/api/admin/export/variable-dictionary");
     expect(dictionary.status()).toBe(200);
     const dictionaryText = await dictionary.text();
-    expect(dictionaryText).toContain("flow-21-v1");
+    expect(dictionaryText).toContain("flow-17-v2");
     expect(dictionaryText).toContain("q21");
     expect(dictionaryText).toContain("G5：remind=0，scope=recent，goods=laptop");
   });

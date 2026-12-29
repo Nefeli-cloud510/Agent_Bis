@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { computeQuestionStats } from "@/lib/stats";
 
-describe("21-question statistics", () => {
+describe("17-question statistics", () => {
   it("counts scale valid, missing and 1..5 distribution with mean/sd", () => {
     const stats = computeQuestionStats([
       { q01: 2 },
@@ -40,11 +40,11 @@ describe("21-question statistics", () => {
     expect(q12?.distributionText).toContain("否(0)：1");
   });
 
-  it("reports all 21 statements in fixed order", () => {
+  it("reports all 17 current statements in fixed order", () => {
     const stats = computeQuestionStats([{ q01: 3 }]);
-    expect(stats).toHaveLength(21);
+    expect(stats).toHaveLength(17);
     expect(stats[0].questionId).toBe("q01");
-    expect(stats[11].questionId).toBe("q12");
-    expect(stats[20].questionId).toBe("q21");
+    expect(stats[7].questionId).toBe("q12");
+    expect(stats[16].questionId).toBe("q21");
   });
 });

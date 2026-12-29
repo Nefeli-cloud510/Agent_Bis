@@ -4,7 +4,7 @@ import { chromium, expect, request } from "@playwright/test";
 
 const baseURL = process.env.SCREENSHOT_BASE_URL ?? "http://127.0.0.1:3000";
 const outDir = path.resolve(
-  process.env.SCREENSHOT_OUT_DIR ?? "outputs/flow-v4/screenshots"
+  process.env.SCREENSHOT_OUT_DIR ?? "outputs/flow-v5/screenshots"
 );
 const adminUsername = process.env.ADMIN_USERNAME ?? "admin";
 const adminPassword = process.env.ADMIN_PASSWORD ?? "LocalDevAdmin!2026";
@@ -58,7 +58,7 @@ async function openQuestionnaire(page) {
   await page.locator("label.selectable-product").filter({ hasText: "款式 C" }).click();
   await page.getByRole("button", { name: "已选 C 款，进入问卷", exact: true }).click();
   await expect(page).toHaveURL(/\/questionnaire$/);
-  await expect(page.getByText("已答 0 / 21", { exact: true })).toBeVisible();
+  await expect(page.getByText("已答 0 / 17", { exact: true })).toBeVisible();
 }
 
 const browser = await chromium.launch({
@@ -72,11 +72,15 @@ try {
   });
   let page = await desktop.newPage();
   await reachRecommendation(page, 1);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.waitForTimeout(350);
   await page.screenshot({
     path: path.join(outDir, "recommend-chat-laptop-desktop.png"),
     fullPage: true,
   });
   await openQuestionnaire(page);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.waitForTimeout(350);
   await page.screenshot({
     path: path.join(outDir, "questionnaire-desktop.png"),
     fullPage: true,
@@ -90,11 +94,15 @@ try {
   });
   page = await mobile.newPage();
   await reachRecommendation(page, 4);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.waitForTimeout(350);
   await page.screenshot({
     path: path.join(outDir, "recommend-chat-bag-mobile.png"),
     fullPage: true,
   });
   await openQuestionnaire(page);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.waitForTimeout(350);
   await page.screenshot({
     path: path.join(outDir, "questionnaire-mobile.png"),
     fullPage: true,

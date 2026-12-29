@@ -101,8 +101,8 @@ try {
   await page.locator("label.selectable-product").filter({ hasText: "款式 C" }).click();
   await page.getByRole("button", { name: "已选 C 款，进入问卷", exact: true }).click();
   await expect(page).toHaveURL(/\/questionnaire$/);
-  await expect(page.locator("[data-question]")).toHaveCount(21);
-  await expect(page.getByText("已答 0 / 21", { exact: true })).toBeVisible();
+  await expect(page.locator("[data-question]")).toHaveCount(17);
+  await expect(page.getByText("已答 0 / 17", { exact: true })).toBeVisible();
   await assertNoResearchTerms(page, "问卷");
   await leavePreview(page);
   await desktop.close();
@@ -134,7 +134,7 @@ try {
   await page.locator("label.selectable-product").filter({ hasText: "款式 C" }).click();
   await page.getByRole("button", { name: "已选 C 款，进入问卷", exact: true }).click();
   await expect(page).toHaveURL(/\/questionnaire$/);
-  await expect(page.locator("[data-question]")).toHaveCount(21);
+  await expect(page.locator("[data-question]")).toHaveCount(17);
   await assertNoResearchTerms(page, "手机问卷");
   const mobileOverflow = await page.evaluate(
     () => document.documentElement.scrollWidth - window.innerWidth
